@@ -74,6 +74,18 @@ scripts/pubblica.sh            # Windows 64 bit -> publish/Bollette-win-x64/
 scripts/pubblica.sh win-x86    # Windows 32 bit
 ```
 
+### Release automatica su GitHub
+
+Ogni push su `main` esegue i test (`.github/workflows/ci.yml`). Per pubblicare una versione:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+La Action esegue i test, compila `Bollette.exe` con la versione del tag e crea una release su GitHub con allegati
+`Bollette.exe`, lo zip della cartella da mettere sulla chiavetta e la guida PDF.
+
 Note sul csproj, perché il file unico funzioni davvero:
 
 - `OutputType` resta `Exe`: con `WinExe` l'SDK non pubblica `blazor.web.js`.
