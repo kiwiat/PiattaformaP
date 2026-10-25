@@ -52,11 +52,19 @@ Per ripartire da zero cancella la cartella `dati-sviluppo`. Da Rider basta il pr
 
 ### Come la vedrà papà (exe finale)
 
+Prima si crea l'exe per Linux (dalla cartella del progetto):
+
 ```bash
 scripts/pubblica.sh linux-x64
-mkdir -p /tmp/prova-bollette && cp publish/Bollette-linux-x64/Bollette /tmp/prova-bollette/
-cd /tmp/prova-bollette && ASPNETCORE_ENVIRONMENT=Production ./Bollette
 ```
+
+Poi lo si avvia da una cartella vuota, come sarà sul PC di papà (funziona da qualsiasi cartella):
+
+```bash
+mkdir -p /tmp/prova-bollette && cp ~/RiderProjects/PiattaformaP/publish/Bollette-linux-x64/Bollette /tmp/prova-bollette/ && cd /tmp/prova-bollette && ASPNETCORE_ENVIRONMENT=Production ./Bollette
+```
+
+Per chiuderla: Ctrl+C nel terminale, oppure si chiude la scheda e l'app si spegne da sola dopo circa 3 minuti.
 
 Si apre il browser predefinito su <http://127.0.0.1:5180> e i dati finiscono in `/tmp/prova-bollette/dati`.
 `ASPNETCORE_ENVIRONMENT=Production` serve se nel tuo profilo shell è impostato `Development`.
