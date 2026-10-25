@@ -7,6 +7,8 @@
 @inject ImpostazioniService ImpostazioniSrv
 @inject RecuperoService Recupero
 @inject TimeProvider Tempo
+@inject PromemoriaService PromemoriaSrv
+@inject ILogger<Impostazioni> Logger
 
 <PageTitle>Impostazioni</PageTitle>
 
@@ -30,6 +32,42 @@
         <RigaStato Titolo="💾 Su chiavetta" Data="stato?.UltimaChiavetta" GiorniVerde="31" GiorniGiallo="90"
                    Nota="Una volta al mese basta." Oggi="adesso" />
     </div>
+</section>
+
+@* ===== Promemoria ===== *@
+<section class="riquadro mb-4">
+    <h2>🔔 Promemoria delle scadenze</h2>
+    <p class="testo-secondario">
+        Una notifica di Windows ricorda le bollette che scadono <strong>domani</strong> o <strong>oggi</strong>
+        (e quelle scadute), anche se l'app è chiusa. Arriva ogni mattina all'ora scelta e quando si accende il computer,
+        al massimo una volta al giorno. Le bollette pagate dalla banca non vengono ricordate.
+    </p>
+
+    <div class="d-flex flex-wrap align-items-center gap-3">
+        <div class="form-check form-switch m-0">
+            <input class="form-check-input" type="checkbox" role="switch" id="promemoria-attivo"
+                   checked="@promemoriaAttivo" @onchange="CambiaPromemoriaAsync" />
+            <label class="form-check-label fw-semibold" for="promemoria-attivo">
+                @(promemoriaAttivo ? "Promemoria acceso" : "Promemoria spento")
+            </label>
+        </div>
+
+        @if (promemoriaAttivo)
+        {
+            <div class="d-flex align-items-center gap-2">
+                <label for="ora-promemoria" class="fw-semibold">Ogni mattina alle</label>
+                <input id="ora-promemoria" type="time" class="form-control" style="width: 8.5rem"
+                       value="@oraPromemoria.ToString("HH:mm")" @onchange="CambiaOraAsync" />
+            </div>
+        }
+
+        <button class="btn btn-outline-primary ms-auto" @onclick="ProvaNotificaAsync" disabled="@occupato">🔔 Prova la notifica</button>
+    </div>
+
+    @if (!OperatingSystem.IsWindows())
+    {
+        <div class="form-text">Su questo computer (non Windows) la notifica di prova usa quelle del desktop, e l'attività pianificata non viene creata.</div>
+    }
 </section>
 
 @* ===== Chiavetta ===== *@
@@ -288,6 +326,8 @@
     private string? cartellaAutomatica;
     private readonly string? oneDrive = ImpostazioniService.CartellaOneDrive();
     private readonly string? googleDrive = ImpostazioniService.CartellaGoogleDrive();
+    private bool promemoriaAttivo;
+    private TimeOnly oraPromemoria;
     private StatoCopie? stato;
     private DateTime adesso;
     private List<CopiaTrovata>? copie;
@@ -305,8 +345,59 @@
         CercaUnita();
         backup = Backup.Elenco();
         categorie = await CategorieSrv.ElencoAsync();
-        cartellaAutomatica = ImpostazioniSrv.Leggi().CartellaCopiaAutomatica;
+        var attuali = ImpostazioniSrv.Leggi();
+        cartellaAutomatica = attuali.CartellaCopiaAutomatica;
+        promemoriaAttivo = attuali.PromemoriaAttivo;
+        oraPromemoria = attuali.OraPromemoria;
         AggiornaStato();
+    }
+
+    private async Task CambiaPromemoriaAsync(ChangeEventArgs e)
+    {
+        promemoriaAttivo = e.Value is true;
+        ImpostazioniSrv.Modifica(i => i.PromemoriaAttivo = promemoriaAttivo);
+        await SincronizzaAttivitaAsync();
+        Esito(promemoriaAttivo ? "✔ Promemoria acceso." : "Promemoria spento.", true);
+    }
+
+    private async Task CambiaOraAsync(ChangeEventArgs e)
+    {
+        if (!TimeOnly.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var ora))
+            return;
+
+        oraPromemoria = ora;
+        ImpostazioniSrv.Modifica(i => i.OraPromemoria = ora);
+        await SincronizzaAttivitaAsync();
+        Esito($"✔ Il promemoria arriverà ogni mattina alle {ora:HH:mm} (e all'accensione del computer).", true);
+    }
+
+    private Task SincronizzaAttivitaAsync() =>
+        Task.Run(() => AttivitaPianificata.Sincronizza(ImpostazioniSrv, Environment.ProcessPath!, Logger));
+
+    /// <summary>
+    /// Mostra subito la notifica: quella vera se c'è qualcosa in scadenza, altrimenti un esempio.
+    /// Non conta come promemoria del giorno.
+    /// </summary>
+    private async Task ProvaNotificaAsync()
+    {
+        occupato = true;
+
+        try
+        {
+            var promemoria = await PromemoriaSrv.CalcolaAsync()
+                             ?? new Promemoria("Prova del promemoria", ["💡 Così arriverà l'avviso delle bollette in scadenza", "Ora non c'è niente da pagare 👍"], 0);
+
+            await Task.Run(() => Notifiche.Mostra(promemoria, Environment.ProcessPath!, Cartelle.Radice));
+            Esito("✔ Notifica inviata: guarda in basso a destra.", true);
+        }
+        catch (Exception ex)
+        {
+            Esito($"Non sono riuscito a mostrare la notifica: {ex.Message}", false);
+        }
+        finally
+        {
+            occupato = false;
+        }
     }
 
     private void AggiornaStato()

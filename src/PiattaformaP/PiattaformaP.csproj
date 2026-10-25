@@ -9,7 +9,7 @@
     <!-- L'exe si chiama Bollette.exe; il codice resta nel namespace PiattaformaP. -->
     <AssemblyName>Bollette</AssemblyName>
     <RootNamespace>PiattaformaP</RootNamespace>
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
     <Product>Bollette</Product>
 
     <!--
@@ -84,6 +84,11 @@
       </ResolvedFileToPublish>
     </ItemGroup>
   </Target>
+
+  <!-- Icona della notifica di Windows: viene scritta nella cartella dati al primo promemoria. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Risorse\bollette.png" LogicalName="bollette.png" />
+  </ItemGroup>
 
   <!-- Le impostazioni di sviluppo (dati di prova, niente finestra) non vanno sul PC di papà. -->
   <ItemGroup>

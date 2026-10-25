@@ -41,6 +41,26 @@ public class ImpostazioniApp
     /// una copia o iniziare da zero: la Home non lo chiede più.
     /// </summary>
     public bool SceltaRecuperoFatta { get; set; }
+
+    /// <summary>
+    /// Notifica di Windows per le bollette che scadono domani o oggi.
+    /// </summary>
+    public bool PromemoriaAttivo { get; set; } = true;
+
+    /// <summary>
+    /// Ora del controllo giornaliero (in più c'è sempre quello all'accensione del PC).
+    /// </summary>
+    public TimeOnly OraPromemoria { get; set; } = new(7, 30);
+
+    /// <summary>
+    /// Giorno dell'ultima notifica mostrata: al massimo una al giorno.
+    /// </summary>
+    public DateOnly? UltimoPromemoria { get; set; }
+
+    /// <summary>
+    /// Com'è registrata l'attività pianificata ("percorso exe|ora"), per non rifarla a ogni avvio.
+    /// </summary>
+    public string? AttivitaPianificataRegistrata { get; set; }
 }
 
 public class ImpostazioniService(CartelleDati cartelle, ILogger<ImpostazioniService> logger)

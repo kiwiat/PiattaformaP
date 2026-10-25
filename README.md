@@ -18,7 +18,9 @@ per chi non è pratico di computer: caratteri grandi, pochi pulsanti, colori che
 | **Quanto ho speso** | Totale dell'anno, confronto con l'anno prima, mese per mese, per tipo di bolletta |
 | **Impostazioni** | Stato delle copie, copia su chiavetta, copia automatica nel cloud (Google Drive / OneDrive), backup e ripristino, recupero da copia completa, tipi di bolletta |
 
-Altre cose: tema chiaro/scuro (sole e luna accanto all'ingranaggio) e, su un PC nuovo con il database vuoto,
+Altre cose: promemoria con notifica di Windows per le bollette che scadono domani o oggi
+(attività pianificata ogni mattina e all'accensione, che lancia `Bollette.exe --promemoria` per un secondo),
+tema chiaro/scuro (sole e luna accanto all'ingranaggio) e, su un PC nuovo con il database vuoto,
 la Home propone di recuperare le bollette dall'ultima copia trovata su Google Drive, OneDrive o chiavetta.
 
 ## Tecnologia

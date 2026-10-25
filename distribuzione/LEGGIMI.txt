@@ -19,6 +19,8 @@ COME SI USA
 - Le bollette che arrivano sempre (luce, gas, TARI...) mettile in "Bollette fisse":
   compariranno da sole un mese prima della scadenza.
 - Per chiudere basta chiudere la finestra.
+- La mattina (e quando accendi il computer) una notifica in basso a destra
+  ricorda le bollette che scadono domani o oggi.
 
 I DATI
 - Sono nella cartella "dati" accanto a Bollette.exe (si crea da sola al primo avvio).

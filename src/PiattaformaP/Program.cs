@@ -11,6 +11,16 @@ var italiano = CultureInfo.GetCultureInfo("it-IT");
 CultureInfo.DefaultThreadCurrentCulture = italiano;
 CultureInfo.DefaultThreadCurrentUICulture = italiano;
 
+// "bollette:apri" arriva dal clic sulla notifica: apre l'app come un doppio clic.
+args = args.Where(a => !a.StartsWith(Notifiche.Protocollo + ":", StringComparison.OrdinalIgnoreCase)).ToArray();
+
+// Lanciato dall'attività pianificata: solo il controllo delle scadenze, poi esce.
+if (args.Contains(AttivitaPianificata.ArgomentoPromemoria))
+{
+    await ModalitaPromemoria.EseguiAsync(args);
+    return;
+}
+
 // L'exe pubblicato si estrae in una cartella temporanea: wwwroot e i manifest
 // stanno lì, non nella cartella da cui è stato lanciato.
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -49,6 +59,7 @@ builder.Services.AddSingleton<AllegatiService>();
 builder.Services.AddSingleton<ImpostazioniService>();
 builder.Services.AddSingleton<BackupService>();
 builder.Services.AddScoped<RecuperoService>();
+builder.Services.AddScoped<PromemoriaService>();
 builder.Services.AddScoped<BolletteService>();
 builder.Services.AddScoped<BolletteFisseService>();
 builder.Services.AddScoped<CategorieService>();
@@ -124,6 +135,10 @@ app.Logger.LogInformation("Bollette avviato su {Url}, dati in {Cartella}", url, 
 
 if (builder.Configuration.GetValue("Avvio:ApriFinestra", true))
     FinestraApp.Apri(url, app.Logger);
+
+// L'attività pianificata dei promemoria segue l'exe: se la cartella è stata spostata, si aggiorna.
+_ = Task.Run(() => AttivitaPianificata.Sincronizza(
+    app.Services.GetRequiredService<ImpostazioniService>(), Environment.ProcessPath!, app.Logger));
 
 await app.WaitForShutdownAsync();
 
