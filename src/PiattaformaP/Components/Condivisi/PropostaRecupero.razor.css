@@ -1,0 +1,32 @@
+.recupero {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    border-radius: var(--raggio);
+    padding: 1.1rem 1.4rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.cerco {
+    background: var(--superficie);
+    border: 1px dashed var(--bordo);
+    color: var(--testo-secondario);
+}
+
+.trovata {
+    background: var(--verde-chiaro);
+    border: 2px solid var(--verde);
+    align-items: flex-start;
+    padding: 1.4rem 1.6rem;
+}
+
+.icona-grande {
+    font-size: 3rem;
+    line-height: 1;
+}
+
+.vuota {
+    background: var(--superficie);
+    border: 1px solid var(--bordo);
+}

@@ -3,33 +3,103 @@
    caratteri grandi, pulsanti grandi, colori che dicono subito lo stato.
 */
 
+/*
+   Colori: tutti qui, come variabili. Il tema scuro (sole/luna nella barra in alto)
+   ridefinisce solo queste variabili, le pagine non sanno niente dei temi.
+*/
 :root {
-    --primario: #0F766E;
+    --primario: #0F766E;            /* sfondo dei pulsanti principali */
     --primario-scuro: #115E59;
     --primario-chiaro: #CCFBF1;
+    --primario-testo: #0F766E;      /* link, titoli e bordi colorati */
+    --primario-acceso: #14B8A6;
 
     --sfondo: #EEF2F5;
     --superficie: #FFFFFF;
+    --superficie-2: #F6F8FA;        /* intestazioni di tabelle, piedi delle finestre */
     --bordo: #D5DCE3;
+    --divisore: #EDF1F4;
+    --traccia: #F3F5F8;             /* binari delle barre nei grafici */
+    --traccia-2: #CBD5E1;
 
     --testo: #1F2937;
     --testo-secondario: #5B6B7F;
 
     --rosso: #DC2626;
     --rosso-chiaro: #FEE2E2;
+    --rosso-testo: #991B1B;
     --giallo: #B45309;
     --giallo-chiaro: #FEF3C7;
     --verde: #15803D;
     --verde-chiaro: #DCFCE7;
+    --verde-testo: #166534;
+
+    --pagato: #15803D;              /* il pulsante "Ho pagato" */
+    --pagato-hover: #166534;
+    --scaduta-sfondo: #FFF7F7;
+    --scaduta-bordo: #FCA5A5;
+    --promemoria-bordo: #FCD34D;
+    --stima-sfondo: #E0E7FF;
+    --stima-testo: #4338CA;
+    --ombra-leggera: rgba(15, 23, 42, .07);
+    --velo: rgba(15, 23, 42, .5);
 
     --raggio: 14px;
 
     --bs-body-font-size: 1.125rem;
     --bs-primary: var(--primario);
     --bs-primary-rgb: 15, 118, 110;
-    --bs-link-color: var(--primario);
+    --bs-link-color: var(--primario-testo);
     --bs-link-color-rgb: 15, 118, 110;
     --bs-link-hover-color: var(--primario-scuro);
+}
+
+[data-tema="scuro"] {
+    color-scheme: dark;
+
+    --primario: #0F766E;
+    --primario-scuro: #0D9488;
+    --primario-chiaro: #134E4A;
+    --primario-testo: #2DD4BF;
+    --primario-acceso: #2DD4BF;
+
+    --sfondo: #0F172A;
+    --superficie: #1E293B;
+    --superficie-2: #172133;
+    --bordo: #334155;
+    --divisore: #273449;
+    --traccia: #273449;
+    --traccia-2: #3B4A61;
+
+    --testo: #E2E8F0;
+    --testo-secondario: #94A3B8;
+
+    --rosso: #F87171;
+    --rosso-chiaro: #3B1D24;
+    --rosso-testo: #FCA5A5;
+    --giallo: #FBBF24;
+    --giallo-chiaro: #3A2E12;
+    --verde: #4ADE80;
+    --verde-chiaro: #12301F;
+    --verde-testo: #86EFAC;
+
+    --pagato: #15803D;
+    --pagato-hover: #16A34A;
+    --scaduta-sfondo: #2A1A22;
+    --scaduta-bordo: #7F1D1D;
+    --promemoria-bordo: #92400E;
+    --stima-sfondo: #312E81;
+    --stima-testo: #C7D2FE;
+    --ombra-leggera: rgba(0, 0, 0, .35);
+    --velo: rgba(0, 0, 0, .65);
+
+    --bs-body-bg: var(--superficie);
+    --bs-body-color: var(--testo);
+    --bs-border-color: var(--bordo);
+    --bs-secondary-color: var(--testo-secondario);
+    --bs-link-color: var(--primario-testo);
+    --bs-link-color-rgb: 45, 212, 191;
+    --bs-link-hover-color: #5EEAD4;
 }
 
 html {
@@ -98,8 +168,8 @@ h2 {
 }
 
 .btn-outline-primary {
-    color: var(--primario);
-    border-color: var(--primario);
+    color: var(--primario-testo);
+    border-color: var(--primario-testo);
 }
 
 .btn-outline-primary:hover {
@@ -108,15 +178,15 @@ h2 {
 }
 
 .btn-pagato {
-    background: var(--verde);
-    border-color: var(--verde);
+    background: var(--pagato);
+    border-color: var(--pagato);
     color: #fff;
     white-space: nowrap;
 }
 
 .btn-pagato:hover, .btn-pagato:focus {
-    background: #166534;
-    border-color: #166534;
+    background: var(--pagato-hover);
+    border-color: var(--pagato-hover);
     color: #fff;
 }
 
@@ -208,7 +278,7 @@ h2 {
 }
 
 .pallino-rosso { background: var(--rosso); }
-.pallino-giallo { background: #F59E0B; }
+.pallino-giallo { background: #F59E0B; }  /* i pallini restano uguali nei due temi */
 .pallino-verde { background: #22C55E; }
 
 /* ===== Badge ===== */
@@ -225,7 +295,7 @@ h2 {
 .stato-scaduta { background: var(--rosso-chiaro); color: var(--rosso); }
 .stato-dapagare { background: var(--giallo-chiaro); color: var(--giallo); }
 .stato-pagata { background: var(--verde-chiaro); color: var(--verde); }
-.stato-stima { background: #E0E7FF; color: #4338CA; }
+.stato-stima { background: var(--stima-sfondo); color: var(--stima-testo); }
 
 /* ===== Stato vuoto ===== */
 
@@ -254,7 +324,7 @@ h2 {
 
 .avviso-errore {
     background: var(--rosso-chiaro);
-    color: #991B1B;
+    color: var(--rosso-testo);
     border-radius: 10px;
     padding: .8rem 1rem;
     font-weight: 600;
@@ -262,7 +332,7 @@ h2 {
 
 .avviso-ok {
     background: var(--verde-chiaro);
-    color: #166534;
+    color: var(--verde-testo);
     border-radius: 10px;
     padding: .8rem 1rem;
     font-weight: 600;
@@ -281,7 +351,7 @@ h2 {
 }
 
 .tabella th {
-    background: #F6F8FA;
+    background: var(--superficie-2);
     color: var(--testo-secondario);
     font-size: .9rem;
     text-transform: uppercase;
@@ -292,7 +362,7 @@ h2 {
 
 .tabella td {
     padding: .8rem 1rem;
-    border-bottom: 1px solid #EDF1F4;
+    border-bottom: 1px solid var(--divisore);
     vertical-align: middle;
 }
 
@@ -305,11 +375,11 @@ h2 {
 }
 
 .tabella tbody tr.cliccabile:hover td {
-    background: #F7FAFB;
+    background: var(--superficie-2);
 }
 
 .tabella tfoot td {
-    background: #F6F8FA;
+    background: var(--superficie-2);
     font-weight: 700;
     border-top: 1px solid var(--bordo);
 }
@@ -328,11 +398,37 @@ h2 {
 
 .blazor-error-boundary {
     background: var(--rosso-chiaro);
-    color: #991B1B;
+    color: var(--rosso-testo);
     padding: 1rem 1.25rem;
     border-radius: 10px;
 }
 
 .blazor-error-boundary::after {
     content: "Si è verificato un errore in questa parte della pagina.";
+}
+
+/* ===== Tema scuro: ritocchi a Bootstrap ===== */
+
+[data-tema="scuro"] .text-primary {
+    color: var(--primario-testo) !important;
+}
+
+[data-tema="scuro"] .btn-outline-secondary {
+    color: var(--testo);
+    border-color: var(--bordo);
+}
+
+[data-tema="scuro"] .btn-outline-secondary:hover {
+    background: var(--divisore);
+    color: var(--testo);
+}
+
+[data-tema="scuro"] .input-group-text {
+    background: var(--superficie-2);
+    color: var(--testo);
+    border-color: var(--bordo);
+}
+
+[data-tema="scuro"] code {
+    color: #F9A8D4;
 }

@@ -5,6 +5,25 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
+    <script>
+        // Tema chiaro/scuro: si applica prima di disegnare la pagina, così non c'è il lampo bianco.
+        window.temaBollette = {
+            get: function () {
+                try { return localStorage.getItem("tema") === "scuro" ? "scuro" : "chiaro"; } catch { return "chiaro"; }
+            },
+            applica: function (tema) {
+                document.documentElement.setAttribute("data-tema", tema);
+                document.documentElement.setAttribute("data-bs-theme", tema === "scuro" ? "dark" : "light");
+            },
+            cambia: function () {
+                const nuovo = this.get() === "scuro" ? "chiaro" : "scuro";
+                try { localStorage.setItem("tema", nuovo); } catch { }
+                this.applica(nuovo);
+                return nuovo;
+            }
+        };
+        window.temaBollette.applica(window.temaBollette.get());
+    </script>
     <ResourcePreloader />
     <link rel="stylesheet" href="@Assets["lib/bootstrap/dist/css/bootstrap.min.css"]" />
     <link rel="stylesheet" href="@Assets["app.css"]" />

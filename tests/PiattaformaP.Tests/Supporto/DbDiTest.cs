@@ -51,6 +51,12 @@ public sealed class DbDiTest : IDbContextFactory<AppDbContext>, IDisposable
 
     public BackupService Backup() => new(Cartelle, this, Impostazioni(), Tempo, NullLogger<BackupService>.Instance);
 
+    /// <summary>
+    /// Recupero che cerca le copie solo nelle cartelle indicate (niente Google Drive vero né chiavette).
+    /// </summary>
+    public RecuperoService Recupero(params CartellaCopie[] cartelle) =>
+        new(Cartelle, this, Impostazioni(), Backup(), NullLogger<RecuperoService>.Instance, () => cartelle);
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();

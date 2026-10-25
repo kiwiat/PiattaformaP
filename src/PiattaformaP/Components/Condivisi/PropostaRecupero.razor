@@ -1,0 +1,113 @@
+@* In Home, a database vuoto: propone di recuperare le bollette da Google Drive o dalla chiavetta. *@
+@inject RecuperoService Recupero
+
+@if (stato == Stato.Cerco)
+{
+    <div class="recupero cerco">
+        <span class="fs-3">🔎</span>
+        <div>Cerco le copie delle tue bollette su Google Drive e sulle chiavette…</div>
+    </div>
+}
+else if (stato == Stato.Trovata && copia is not null)
+{
+    <div class="recupero trovata">
+        <div class="icona-grande">🛟</div>
+        <div class="flex-grow-1">
+            <h2 class="mb-1">Ho trovato una copia delle tue bollette</h2>
+            <p class="fs-5 mb-1">
+                Del <strong>@copia.Data.ToString("dddd d MMMM yyyy 'alle' HH:mm")</strong>,
+                con <strong>@copia.Bollette @(copia.Bollette == 1 ? "bolletta" : "bollette")</strong>.
+            </p>
+            <p class="testo-secondario mb-3">Trovata su: @copia.Origine</p>
+
+            @if (errore is not null)
+            {
+                <div class="avviso-errore mb-3">@errore</div>
+            }
+
+            <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-pagato btn-lg" @onclick="RecuperaAsync" disabled="@inCorso">
+                    @(inCorso ? "Recupero in corso…" : "✔ Recupera le mie bollette")
+                </button>
+                <button class="btn btn-outline-secondary btn-lg" @onclick="InizioDaZeroAsync" disabled="@inCorso">
+                    No, inizio da zero
+                </button>
+            </div>
+        </div>
+    </div>
+}
+else if (stato == Stato.NonTrovata)
+{
+    <div class="recupero vuota">
+        <span class="fs-3">👋</span>
+        <div class="flex-grow-1">
+            <strong>Benvenuto!</strong>
+            Se avevi già le bollette su un altro computer, collega Google Drive o infila la chiavetta
+            con la copia e premi <em>Cerca di nuovo</em>.
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <button class="btn btn-outline-primary" @onclick="CercaAsync">🔄 Cerca di nuovo</button>
+            <button class="btn btn-outline-secondary" @onclick="InizioDaZeroAsync">È la prima volta</button>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>
+    /// Chiamato dopo un recupero riuscito, per ricaricare la pagina.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnRecuperato { get; set; }
+
+    /// <summary>
+    /// Chiamato quando non c'è più niente da proporre (recuperato o "inizio da zero").
+    /// </summary>
+    [Parameter]
+    public EventCallback OnChiusa { get; set; }
+
+    private enum Stato { Cerco, Trovata, NonTrovata, Chiusa }
+
+    private Stato stato = Stato.Cerco;
+    private CopiaTrovata? copia;
+    private string? errore;
+    private bool inCorso;
+
+    protected override async Task OnInitializedAsync() => await CercaAsync();
+
+    private async Task CercaAsync()
+    {
+        stato = Stato.Cerco;
+        StateHasChanged();
+
+        copia = await Recupero.MiglioreAsync();
+        stato = copia is null ? Stato.NonTrovata : Stato.Trovata;
+    }
+
+    private async Task RecuperaAsync()
+    {
+        errore = null;
+        inCorso = true;
+
+        try
+        {
+            await Recupero.RecuperaAsync(copia!);
+            stato = Stato.Chiusa;
+            await OnRecuperato.InvokeAsync();
+        }
+        catch (Exception ex) when (ex is ErroreValidazione or IOException or UnauthorizedAccessException)
+        {
+            errore = ex is ErroreValidazione ? ex.Message : $"Recupero non riuscito: {ex.Message}";
+        }
+        finally
+        {
+            inCorso = false;
+        }
+    }
+
+    private async Task InizioDaZeroAsync()
+    {
+        Recupero.InizioDaZero();
+        stato = Stato.Chiusa;
+        await OnChiusa.InvokeAsync();
+    }
+}

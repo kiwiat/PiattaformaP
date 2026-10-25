@@ -55,7 +55,7 @@ Copia **l'intera cartella** `Bollette-win-x64` sulla chiavetta.
 - `Bollette.exe` avvia un piccolo server, raggiungibile **solo da quel PC** (`127.0.0.1:5180`),
   e apre Edge in modalità app.
 - Se papà fa doppio clic mentre è già aperta, si riapre la stessa finestra e non parte una seconda copia.
-- Quando papà chiude la finestra, l'app si spegne da sola dopo circa 3 minuti.
+- Quando papà chiude la finestra, l'app si spegne da sola dopo circa 10 secondi.
   Non resta niente acceso in background.
 
 ---
@@ -90,9 +90,10 @@ da *Impostazioni → Backup sul computer → Ripristina* si torna a un giorno pr
 1. Sul PC di papà installa **Google Drive per desktop**
    (da google.com/drive/download) ed entra con il suo account Google.
    Compare una nuova unità in *Questo PC*, di solito **`G:`**, con dentro **`Il mio Drive`**.
-2. Nell'app vai in **Impostazioni** (l'ingranaggio in alto a destra) → **Copia automatica nel cloud**.
-3. Premi **Usa Google Drive**. Il percorso diventa `G:\Il mio Drive\Backup bollette`.
-   Poi premi **Salva e copia adesso**.
+2. Riapri l'app: **se trova Google Drive, attiva la copia da sola** (circa un minuto dopo l'apertura).
+   Per farla subito: **Impostazioni** (l'ingranaggio in alto a destra) → **Copia automatica nel cloud** →
+   **Usa Google Drive** → **Salva e copia adesso**. Il percorso è `G:\Il mio Drive\Backup bollette`.
+3. In Impostazioni, il riquadro **Stato delle copie** deve mostrare "☁️ Nel cloud" in verde.
 4. Controlla dal telefono o da drive.google.com che in *Il mio Drive* sia comparsa
    la cartella **Backup bollette** con dentro uno zip.
 
@@ -118,26 +119,47 @@ Con la copia automatica attiva il promemoria non compare, perché conta come cop
 
 ## 4. Se il PC si rompe: recuperare tutto
 
-1. Prendi l'ultimo zip `bollette_completo_AAAA-MM-GG_….zip`, da Google Drive
-   (drive.google.com → `Backup bollette`) o dalla chiavetta (cartella `Backup bollette`).
-2. Sul PC nuovo installa l'app come al punto 2, **ma non aprirla ancora**.
-3. Crea la cartella `C:\Bollette\dati` e scompatta lo zip lì dentro. Deve risultare:
-   ```
-   C:\Bollette\dati\bollette.db
-   C:\Bollette\dati\allegati\...
-   ```
-4. Apri `Bollette.exe`: ritrovi tutto.
-5. Reinstalla Google Drive per desktop e riattiva la copia automatica (punto 3b).
+### Il protocollo (lo può fare anche papà)
 
-> Se l'app era già stata aperta sul PC nuovo, chiudi la finestra, aspetta 3 minuti
-> (o termina `Bollette.exe` da Gestione attività) e poi sovrascrivi i file.
+1. Sul PC nuovo installa **Google Drive per desktop** ed entra con lo stesso account Google.
+   Aspetta che compaia l'unità `G:` con `Il mio Drive`. La prima volta può volerci qualche minuto.
+2. Installa l'app come al punto 2 e aprila.
+3. La Home trova da sola la copia e mostra:
+
+   > 🛟 **Ho trovato una copia delle tue bollette**: del *giorno e ora*, con *N* bollette. Trovata su: Google Drive
+
+4. Premi **Recupera le mie bollette**. Tornano bollette, allegati e bollette fisse,
+   e la copia automatica su Google Drive riparte da sola.
+
+Se invece della copia su Drive c'è una chiavetta, infilala prima di aprire l'app:
+l'app cerca anche nella cartella `Backup bollette` delle chiavette.
+
+### Se la Home non trova niente
+
+- Compare il riquadro "👋 Benvenuto!" con **Cerca di nuovo**: aspetta che Google Drive finisca
+  di sincronizzarsi, o infila la chiavetta, e premilo.
+- Da **Impostazioni → Recupera da una copia completa → Cerca le copie** vedi tutte le copie trovate
+  (data, posto, numero di bollette) e puoi scegliere quale recuperare.
+  Il recupero salva prima le bollette di adesso, quindi si può sempre annullare.
+
+### Le protezioni
+
+- Finché il PC nuovo è vuoto, l'app **non scrive niente su Google Drive**: non c'è il rischio
+  che copie vuote prendano il posto di quelle buone.
+- La pulizia delle copie vecchie **non cancella mai una copia con più bollette** di quelle che ci sono adesso.
+
+### Recupero a mano (se l'app non si apre proprio)
+
+1. Da drive.google.com scarica l'ultimo `bollette_completo_AAAA-MM-GG_….zip` (la data è nel nome).
+2. Con l'app chiusa, scompattalo in `C:\Bollette\dati`, in modo che risulti `C:\Bollette\dati\bollette.db`.
+3. Apri l'app.
 
 ---
 
 ## 5. Aggiornare l'app
 
 1. Sul tuo PC: `scripts/pubblica.sh` e copia il nuovo `Bollette.exe` sulla chiavetta.
-2. Sul PC di papà chiudi la finestra e aspetta 3 minuti (o termina `Bollette.exe` da Gestione attività).
+2. Sul PC di papà chiudi la finestra e aspetta 10 secondi: l'app si spegne da sola.
 3. Sostituisci **solo** `C:\Bollette\Bollette.exe`. **Non toccare la cartella `dati`.**
 4. Al primo avvio l'app fa un backup e aggiorna da sola il database se serve.
 
@@ -149,6 +171,7 @@ Con la copia automatica attiva il promemoria non compare, perché conta come cop
 |----------|-----------|
 | Doppio clic e non succede niente | Aspetta 10-20 secondi: il primo avvio su un PC lento è più lungo. Poi apri Edge su `http://127.0.0.1:5180` |
 | "Riconnessione in corso…" che non finisce | L'app si era spenta: chiudi la finestra e riaprila dal collegamento |
+| Non riesco a cancellare o sostituire `Bollette.exe` | L'app è ancora accesa: chiudi la finestra e aspetta 10 secondi (o termina `Bollette.exe` da Gestione attività) |
 | L'antivirus cancella o blocca l'exe | Aggiungi `C:\Bollette` alle esclusioni e ricopia l'exe |
 | Errore strano | Guarda `C:\Bollette\dati\log.txt` (in fondo ci sono gli ultimi messaggi) |
 | Porta 5180 occupata da un altro programma | Crea `C:\Bollette\appsettings.json` con `{ "Avvio": { "Porta": 5181 } }` |

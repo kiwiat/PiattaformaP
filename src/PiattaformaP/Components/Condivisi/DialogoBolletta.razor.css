@@ -9,18 +9,19 @@
     border: 2px solid var(--bordo);
     border-radius: 12px;
     background: var(--superficie);
+    color: var(--testo);
     font-weight: 700;
     font-size: 1.1rem;
     cursor: pointer;
 }
 
 .scelta-gialla {
-    border-color: #F59E0B;
+    border-color: var(--giallo);
     background: var(--giallo-chiaro);
 }
 
 .scelta-verde {
-    border-color: #22C55E;
+    border-color: var(--verde);
     background: var(--verde-chiaro);
 }
 

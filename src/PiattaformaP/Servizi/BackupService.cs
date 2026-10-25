@@ -17,9 +17,15 @@ public record InfoBackup(string Nome, DateTime Data, long Dimensione, bool Autom
 /// <param name="SpazioLibero">Byte liberi.</param>
 public record Unita(string Nome, string Radice, long SpazioLibero);
 
+/// <param name="UltimoSulComputer">Ultimo backup in dati/backup.</param>
+/// <param name="CartellaCloud">Cartella della copia automatica; <see langword="null"/> se spenta.</param>
+/// <param name="UltimaCloud">Ultima copia nella cartella automatica.</param>
+/// <param name="UltimaChiavetta">Ultima copia su chiavetta.</param>
+public record StatoCopie(DateTime? UltimoSulComputer, string? CartellaCloud, DateTime? UltimaCloud, DateTime? UltimaChiavetta);
+
 /// <summary>
 /// Backup del database: automatico all'avvio, a mano da Impostazioni,
-/// e copia completa (database e allegati) su chiavetta.
+/// e copie complete (database e allegati) su chiavetta e nel cloud.
 /// </summary>
 /// <remarks>
 /// Le copie usano la backup API di SQLite, che funziona anche mentre l'app è aperta.
@@ -162,18 +168,35 @@ public class BackupService(
     /// </summary>
     /// <returns>Il percorso dello zip creato.</returns>
     public Task<string> CopiaSuUnitaAsync(string radice) =>
-        CopiaCompletaAsync(Path.Combine(radice, "Backup bollette"));
+        CopiaCompletaAsync(Path.Combine(radice, CartellaSuUnita), cloud: false);
 
     /// <summary>
-    /// Copia completa giornaliera nella cartella scelta in Impostazioni (es. OneDrive).
+    /// Nome della cartella delle copie complete (sulla chiavetta e nel cloud).
+    /// </summary>
+    public const string CartellaSuUnita = "Backup bollette";
+
+    /// <summary>
+    /// Copia completa giornaliera nella cartella automatica (es. Google Drive).
     /// Una al giorno; tiene le ultime <see cref="CopieAutomaticheDaTenere"/>.
     /// </summary>
+    /// <remarks>
+    /// Tre protezioni per il caso "PC nuovo": con il database vuoto non scrive niente
+    /// (non avrebbe senso e riempirebbe la cartella di copie vuote), e la pulizia
+    /// non cancella mai una copia che contiene più bollette di quante ce ne sono adesso.
+    /// Se la cartella non è scelta, usa da sola Google Drive o OneDrive se li trova,
+    /// salvo che l'utente l'abbia spenta.
+    /// </remarks>
     /// <returns>Lo zip creato, o <see langword="null"/> se non serviva o non è configurata.</returns>
     public async Task<string?> CopiaAutomaticaAsync()
     {
-        var cartella = impostazioni.Leggi().CartellaCopiaAutomatica;
+        var cartella = CartellaAutomatica();
 
-        if (string.IsNullOrWhiteSpace(cartella))
+        if (cartella is null)
+            return null;
+
+        var bollette = await ContaBolletteAsync();
+
+        if (bollette == 0)
             return null;
 
         var oggi = timeProvider.GetLocalNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -182,12 +205,18 @@ public class BackupService(
             && Directory.EnumerateFiles(cartella, $"{PrefissoCompleto}{oggi}_*.zip").Any())
             return null;
 
-        var zip = await CopiaCompletaAsync(cartella);
+        var zip = await CopiaCompletaAsync(cartella, cloud: true);
 
         foreach (var vecchio in new DirectoryInfo(cartella).GetFiles(PrefissoCompleto + "*.zip")
                      .OrderByDescending(f => f.Name)
                      .Skip(CopieAutomaticheDaTenere))
         {
+            if (ContaBolletteNelloZip(vecchio.FullName) > bollette)
+            {
+                logger.LogWarning("Copia {Copia} tenuta: ha più bollette del database attuale", vecchio.Name);
+                continue;
+            }
+
             try
             {
                 vecchio.Delete();
@@ -202,11 +231,38 @@ public class BackupService(
     }
 
     /// <summary>
+    /// Cartella della copia automatica: quella scelta, oppure Google Drive / OneDrive
+    /// trovati sul PC (e da quel momento salvati come scelta).
+    /// </summary>
+    private string? CartellaAutomatica()
+    {
+        var attuali = impostazioni.Leggi();
+
+        if (!string.IsNullOrWhiteSpace(attuali.CartellaCopiaAutomatica))
+            return attuali.CartellaCopiaAutomatica;
+
+        if (attuali.CopiaAutomaticaSpenta)
+            return null;
+
+        var trovata = ImpostazioniService.CartellaGoogleDrive() ?? ImpostazioniService.CartellaOneDrive();
+
+        if (trovata is not null)
+        {
+            impostazioni.Modifica(i => i.CartellaCopiaAutomatica = trovata);
+            logger.LogInformation("Copia automatica attivata da sola in {Cartella}", trovata);
+        }
+
+        return trovata;
+    }
+
+    /// <summary>
     /// Giorni dall'ultima copia fuori dal PC; <see langword="null"/> se non ne è mai stata fatta una.
     /// </summary>
     public int? GiorniDallUltimaCopiaEsterna()
     {
-        var ultima = impostazioni.Leggi().UltimaCopiaEsterna;
+        var i = impostazioni.Leggi();
+        DateTime?[] date = [i.UltimaCopiaEsterna, i.UltimaCopiaCloud, i.UltimaCopiaChiavetta];
+        var ultima = date.Max();
 
         return ultima is null
             ? null
@@ -214,10 +270,108 @@ public class BackupService(
     }
 
     /// <summary>
+    /// Quando è stata fatta l'ultima copia in ciascun posto, per il riquadro in Impostazioni.
+    /// </summary>
+    public StatoCopie Stato()
+    {
+        var i = impostazioni.Leggi();
+        var cartella = string.IsNullOrWhiteSpace(i.CartellaCopiaAutomatica) ? null : i.CartellaCopiaAutomatica;
+
+        // Per il cloud conta lo zip più recente davvero presente nella cartella.
+        var ultimaCloud = i.UltimaCopiaCloud;
+        try
+        {
+            if (cartella is not null && Directory.Exists(cartella))
+            {
+                var ultimoZip = new DirectoryInfo(cartella).GetFiles(PrefissoCompleto + "*.zip")
+                    .OrderByDescending(f => f.Name)
+                    .FirstOrDefault();
+
+                if (ultimoZip is not null)
+                    ultimaCloud = DataDalNome(ultimoZip);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+
+        return new StatoCopie(
+            Elenco().FirstOrDefault()?.Data,
+            cartella,
+            ultimaCloud,
+            i.UltimaCopiaChiavetta);
+    }
+
+    /// <summary>
+    /// Data di una copia completa letta dal nome (bollette_completo_AAAA-MM-GG_HHmmss.zip).
+    /// </summary>
+    public static DateTime DataDalNome(FileInfo zip) =>
+        DateTime.TryParseExact(Path.GetFileNameWithoutExtension(zip.Name)[PrefissoCompleto.Length..], FormatoData,
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out var data)
+            ? data
+            : zip.LastWriteTime;
+
+    /// <summary>
+    /// Quante bollette ci sono in una copia completa; <see langword="null"/> se lo zip non è valido.
+    /// </summary>
+    public static int? ContaBolletteNelloZip(string zip)
+    {
+        var temporaneo = Path.Combine(Path.GetTempPath(), $"bollette_{Guid.NewGuid():N}.db");
+
+        try
+        {
+            using (var archivio = ZipFile.OpenRead(zip))
+            {
+                var voce = archivio.GetEntry("bollette.db");
+
+                if (voce is null)
+                    return null;
+
+                voce.ExtractToFile(temporaneo);
+            }
+
+            return ContaBollette(temporaneo);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or SqliteException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+        finally
+        {
+            File.Delete(temporaneo);
+        }
+    }
+
+    /// <summary>
+    /// Bollette in un file di database; <see langword="null"/> se non è un database dell'app.
+    /// </summary>
+    internal static int? ContaBollette(string database)
+    {
+        try
+        {
+            using var connessione = new SqliteConnection($"Data Source={database};Mode=ReadOnly;Pooling=False");
+            connessione.Open();
+            using var comando = connessione.CreateCommand();
+            comando.CommandText = "SELECT COUNT(*) FROM Bollette";
+            return Convert.ToInt32(comando.ExecuteScalar());
+        }
+        catch (SqliteException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<int> ContaBolletteAsync()
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        return await db.Bollette.CountAsync();
+    }
+
+    /// <summary>
     /// Zip con il database (copiato in modo sicuro anche ad app aperta) e tutti gli allegati.
     /// Basta scompattarlo nella cartella "dati" per riavere tutto.
     /// </summary>
-    private async Task<string> CopiaCompletaAsync(string cartella)
+    private async Task<string> CopiaCompletaAsync(string cartella, bool cloud)
     {
         Directory.CreateDirectory(cartella);
 
@@ -248,13 +402,20 @@ public class BackupService(
             File.Delete(temporaneo);
         }
 
-        impostazioni.Modifica(i => i.UltimaCopiaEsterna = timeProvider.GetLocalNow().DateTime);
+        var adesso = timeProvider.GetLocalNow().DateTime;
+        impostazioni.Modifica(i =>
+        {
+            if (cloud)
+                i.UltimaCopiaCloud = adesso;
+            else
+                i.UltimaCopiaChiavetta = adesso;
+        });
         logger.LogInformation("Copia completa salvata in {Zip}", zip);
 
         return zip;
     }
 
-    private static void Copia(string sorgente, string destinazione)
+    internal static void Copia(string sorgente, string destinazione)
     {
         using var da = new SqliteConnection($"Data Source={sorgente};Mode=ReadOnly;Pooling=False");
         using var a = new SqliteConnection($"Data Source={destinazione};Pooling=False");

@@ -48,7 +48,7 @@
     max-width: 56px;
     display: flex;
     align-items: flex-end;
-    background: #F3F5F8;
+    background: var(--traccia);
     border-radius: 8px;
 }
 
@@ -60,11 +60,11 @@
 }
 
 .corrente .barra {
-    background: #14B8A6;
+    background: var(--primario-acceso);
 }
 
 .futuro .colonna {
-    background: repeating-linear-gradient(45deg, #F3F5F8, #F3F5F8 6px, #EBEFF3 6px, #EBEFF3 12px);
+    background: repeating-linear-gradient(45deg, var(--traccia), var(--traccia) 6px, var(--traccia-2) 6px, var(--traccia-2) 12px);
 }
 
 .nome-mese {
@@ -73,7 +73,7 @@
 }
 
 .corrente .nome-mese {
-    color: var(--primario);
+    color: var(--primario-testo);
 }
 
 /* ===== Per categoria ===== */
@@ -84,7 +84,7 @@
     align-items: center;
     gap: 1rem;
     padding: .6rem 0;
-    border-bottom: 1px solid #EDF1F4;
+    border-bottom: 1px solid var(--divisore);
 }
 
 .categoria-nome {
@@ -109,7 +109,7 @@
 
 .barra-orizzontale.anno-prima {
     height: 8px;
-    background: color-mix(in srgb, var(--colore) 35%, white);
+    background: color-mix(in srgb, var(--colore) 35%, var(--superficie));
 }
 
 .categoria-totale {
@@ -132,7 +132,7 @@
 }
 
 .campione.anno-prima {
-    background: #CBD5E1;
+    background: var(--traccia-2);
     height: .4rem;
 }
 

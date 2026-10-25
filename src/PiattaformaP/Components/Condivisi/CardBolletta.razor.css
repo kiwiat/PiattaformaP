@@ -12,9 +12,9 @@
 }
 
 .card-bolletta.scaduta {
-    border-color: #FCA5A5;
+    border-color: var(--scaduta-bordo);
     border-left-color: var(--rosso);
-    background: #FFF7F7;
+    background: var(--scaduta-sfondo);
 }
 
 .icona {
@@ -25,7 +25,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 12px;
-    background: color-mix(in srgb, var(--colore) 14%, white);
+    background: color-mix(in srgb, var(--colore) 14%, var(--superficie));
 }
 
 .dati {

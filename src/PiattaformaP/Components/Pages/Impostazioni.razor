@@ -5,6 +5,8 @@
 @inject CategorieService CategorieSrv
 @inject CartelleDati Cartelle
 @inject ImpostazioniService ImpostazioniSrv
+@inject RecuperoService Recupero
+@inject TimeProvider Tempo
 
 <PageTitle>Impostazioni</PageTitle>
 
@@ -14,6 +16,21 @@
 {
     <div class="@(messaggioOk ? "avviso-ok" : "avviso-errore") mb-3">@messaggio</div>
 }
+
+@* ===== Stato delle copie ===== *@
+<section class="riquadro mb-4">
+    <h2>🛡️ Stato delle copie</h2>
+    <p class="testo-secondario">Quando è stata fatta l'ultima copia delle bollette in ciascun posto.</p>
+
+    <div class="stato-copie">
+        <RigaStato Titolo="💻 Sul computer" Data="stato?.UltimoSulComputer" GiorniVerde="2" GiorniGiallo="7"
+                   Nota="Protegge dagli errori, non dalla rottura del computer." Oggi="adesso" />
+        <RigaStato Titolo="☁️ Nel cloud" Data="stato?.UltimaCloud" GiorniVerde="2" GiorniGiallo="7"
+                   Nota="@(stato?.CartellaCloud is null ? "Copia automatica spenta: attivala qui sotto." : stato.CartellaCloud)" Oggi="adesso" />
+        <RigaStato Titolo="💾 Su chiavetta" Data="stato?.UltimaChiavetta" GiorniVerde="31" GiorniGiallo="90"
+                   Nota="Una volta al mese basta." Oggi="adesso" />
+    </div>
+</section>
 
 @* ===== Chiavetta ===== *@
 <section class="riquadro mb-4">
@@ -72,10 +89,6 @@
             Né Google Drive né OneDrive trovati su questo computer. Installa "Google Drive per desktop",
             oppure scrivi un'altra cartella (es. un disco esterno sempre collegato).
         </div>
-    }
-    @if (giorniUltimaCopia is { } giorni)
-    {
-        <div class="form-text">Ultima copia fuori dal computer: @(giorni == 0 ? "oggi" : giorni == 1 ? "ieri" : $"{giorni} giorni fa").</div>
     }
 </section>
 
@@ -138,6 +151,64 @@
                 @(mostraTutti ? "Mostra meno" : $"Mostra tutti ({backup.Count})")
             </button>
         }
+    }
+</section>
+
+@* ===== Recupero ===== *@
+<section class="riquadro mb-4">
+    <h2>🛟 Recupera da una copia completa</h2>
+    <p class="testo-secondario">
+        Per quando il computer si è rotto: l'app cerca le copie su Google Drive, OneDrive e sulle chiavette collegate.
+        Recuperando una copia, le bollette di adesso vengono sostituite (prima ne viene fatto un backup).
+    </p>
+
+    @if (copie is null)
+    {
+        <button class="btn btn-outline-primary" @onclick="CercaCopieAsync" disabled="@occupato">
+            @(cercoCopie ? "Cerco…" : "🔎 Cerca le copie")
+        </button>
+    }
+    else if (copie.Count == 0)
+    {
+        <div class="vuoto-piccolo d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <span>Nessuna copia trovata. Controlla che Google Drive sia collegato o infila la chiavetta.</span>
+            <button class="btn btn-outline-primary" @onclick="CercaCopieAsync">🔄 Cerca di nuovo</button>
+        </div>
+    }
+    else
+    {
+        <table class="tabella">
+            <thead>
+            <tr>
+                <th>Data</th>
+                <th>Dove</th>
+                <th class="text-end">Bollette</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var c in copie)
+            {
+                <tr @key="c.Percorso">
+                    <td class="text-nowrap">@c.Data.ToString("dddd d MMMM yyyy, HH:mm")</td>
+                    <td>@c.Origine</td>
+                    <td class="importo">@c.Bollette</td>
+                    <td class="text-end">
+                        @if (daRecuperare == c.Percorso)
+                        {
+                            <span class="me-2 fw-semibold">Sostituisco le bollette di adesso?</span>
+                            <button class="btn btn-sm btn-danger" @onclick="() => RecuperaAsync(c)" disabled="@occupato">Sì, recupera</button>
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => daRecuperare = null">No</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => daRecuperare = c.Percorso">Recupera</button>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
     }
 </section>
 
@@ -209,7 +280,11 @@
     private string? cartellaAutomatica;
     private readonly string? oneDrive = ImpostazioniService.CartellaOneDrive();
     private readonly string? googleDrive = ImpostazioniService.CartellaGoogleDrive();
-    private int? giorniUltimaCopia;
+    private StatoCopie? stato;
+    private DateTime adesso;
+    private List<CopiaTrovata>? copie;
+    private bool cercoCopie;
+    private string? daRecuperare;
 
     private int? inModifica;
     private string nomeModifica = "";
@@ -223,13 +298,55 @@
         backup = Backup.Elenco();
         categorie = await CategorieSrv.ElencoAsync();
         cartellaAutomatica = ImpostazioniSrv.Leggi().CartellaCopiaAutomatica;
-        giorniUltimaCopia = Backup.GiorniDallUltimaCopiaEsterna();
+        AggiornaStato();
+    }
+
+    private void AggiornaStato()
+    {
+        adesso = Tempo.GetLocalNow().DateTime;
+        stato = Backup.Stato();
+    }
+
+    private async Task CercaCopieAsync()
+    {
+        cercoCopie = true;
+        copie = await Recupero.CercaAsync();
+        cercoCopie = false;
+    }
+
+    private async Task RecuperaAsync(CopiaTrovata copia)
+    {
+        occupato = true;
+
+        try
+        {
+            await Recupero.RecuperaAsync(copia);
+            backup = Backup.Elenco();
+            categorie = await CategorieSrv.ElencoAsync();
+            cartellaAutomatica = ImpostazioniSrv.Leggi().CartellaCopiaAutomatica;
+            AggiornaStato();
+            Esito($"✔ Bollette recuperate dalla copia del {copia.Data:dddd d MMMM yyyy} ({copia.Bollette} bollette).", true);
+        }
+        catch (Exception ex) when (ex is ErroreValidazione or IOException or UnauthorizedAccessException)
+        {
+            Esito(ex is ErroreValidazione ? ex.Message : $"Recupero non riuscito: {ex.Message}", false);
+        }
+        finally
+        {
+            occupato = false;
+            daRecuperare = null;
+        }
     }
 
     private async Task SalvaCartellaAutomaticaAsync()
     {
         var cartella = string.IsNullOrWhiteSpace(cartellaAutomatica) ? null : cartellaAutomatica.Trim();
-        ImpostazioniSrv.Modifica(i => i.CartellaCopiaAutomatica = cartella);
+        ImpostazioniSrv.Modifica(i =>
+        {
+            i.CartellaCopiaAutomatica = cartella;
+            // Spenta a mano: l'app non la riaccende da sola anche se trova Google Drive.
+            i.CopiaAutomaticaSpenta = cartella is null;
+        });
 
         if (cartella is null)
         {
@@ -242,8 +359,10 @@
         try
         {
             var zip = await Backup.CopiaAutomaticaAsync();
-            giorniUltimaCopia = Backup.GiorniDallUltimaCopiaEsterna();
-            Esito(zip is null ? "✔ Salvato. La copia di oggi c'era già." : $"✔ Salvato. Prima copia fatta: {zip}", true);
+            AggiornaStato();
+            Esito(zip is not null ? $"✔ Salvato. Prima copia fatta: {zip}"
+                : await Backup.ContaBolletteAsync() == 0 ? "✔ Salvato. La prima copia partirà quando ci sarà almeno una bolletta."
+                : "✔ Salvato. La copia di oggi c'era già.", true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -270,7 +389,7 @@
         try
         {
             var zip = await Backup.CopiaSuUnitaAsync(u.Radice);
-            giorniUltimaCopia = Backup.GiorniDallUltimaCopiaEsterna();
+            AggiornaStato();
             Esito($"✔ Copia fatta! Il file è sulla chiavetta: {zip}", true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -287,6 +406,7 @@
     {
         Backup.Esegui();
         backup = Backup.Elenco();
+        AggiornaStato();
         Esito("✔ Backup fatto.", true);
     }
 

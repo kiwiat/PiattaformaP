@@ -9,7 +9,7 @@
     align-items: center;
     gap: .6rem;
     padding: .35rem 0;
-    border-bottom: 1px solid #EDF1F4;
+    border-bottom: 1px solid var(--divisore);
 }
 
 .nuova-categoria {
@@ -23,4 +23,9 @@
     flex-shrink: 0;
     font-size: 1.3rem;
     padding: .3rem .5rem;
+}
+
+.stato-copie {
+    display: grid;
+    gap: .5rem;
 }

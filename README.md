@@ -16,7 +16,10 @@ per chi non è pratico di computer: caratteri grandi, pochi pulsanti, colori che
 | **Tutte le bollette** | Archivio con filtri per anno, tipo, stato e ricerca; esportazione CSV per Excel |
 | **Bollette fisse** | Bollette che si ripetono (ogni 1, 2, 3, 4, 6 o 12 mesi, rate); creano la bolletta 30 giorni prima della scadenza |
 | **Quanto ho speso** | Totale dell'anno, confronto con l'anno prima, mese per mese, per tipo di bolletta |
-| **Impostazioni** | Copia su chiavetta, copia automatica nel cloud (Google Drive / OneDrive), backup e ripristino, tipi di bolletta |
+| **Impostazioni** | Stato delle copie, copia su chiavetta, copia automatica nel cloud (Google Drive / OneDrive), backup e ripristino, recupero da copia completa, tipi di bolletta |
+
+Altre cose: tema chiaro/scuro (sole e luna accanto all'ingranaggio) e, su un PC nuovo con il database vuoto,
+la Home propone di recuperare le bollette dall'ultima copia trovata su Google Drive, OneDrive o chiavetta.
 
 ## Tecnologia
 
@@ -26,7 +29,7 @@ per chi non è pratico di computer: caratteri grandi, pochi pulsanti, colori che
   al primo avvio i file vengono estratti in `%USERPROFILE%\.net\Bollette\…`
 - All'avvio: backup giornaliero → migration → apertura di Edge in modalità `--app`
 - Una sola istanza (mutex): un secondo doppio clic riapre solo la finestra
-- Si spegne da sola circa 3 minuti dopo la chiusura dell'ultima finestra
+- Si spegne da sola circa 10 secondi dopo la chiusura dell'ultima finestra (conta le connessioni, non i circuiti di Blazor)
 
 ```
 src/PiattaformaP/
@@ -64,7 +67,7 @@ Poi lo si avvia da una cartella vuota, come sarà sul PC di papà (funziona da q
 mkdir -p /tmp/prova-bollette && cp ~/RiderProjects/PiattaformaP/publish/Bollette-linux-x64/Bollette /tmp/prova-bollette/ && cd /tmp/prova-bollette && ASPNETCORE_ENVIRONMENT=Production ./Bollette
 ```
 
-Per chiuderla: Ctrl+C nel terminale, oppure si chiude la scheda e l'app si spegne da sola dopo circa 3 minuti.
+Per chiuderla: Ctrl+C nel terminale, oppure si chiude la scheda e l'app si spegne da sola dopo circa 10 secondi.
 
 Si apre il browser predefinito su <http://127.0.0.1:5180> e i dati finiscono in `/tmp/prova-bollette/dati`.
 `ASPNETCORE_ENVIRONMENT=Production` serve se nel tuo profilo shell è impostato `Development`.

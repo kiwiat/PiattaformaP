@@ -7,8 +7,8 @@
     padding: .9rem;
     cursor: pointer;
     font-weight: 600;
-    color: var(--primario);
-    background: #F8FAFB;
+    color: var(--primario-testo);
+    background: var(--superficie-2);
 }
 
 .scegli:hover {

@@ -16,9 +16,26 @@ public class ImpostazioniApp
     public string? CartellaCopiaAutomatica { get; set; }
 
     /// <summary>
-    /// Ultima copia completa fuori dal PC (chiavetta o cartella automatica).
+    /// <see langword="true"/> se l'utente ha spento la copia automatica:
+    /// l'app non la riattiva da sola anche se trova Google Drive.
+    /// </summary>
+    public bool CopiaAutomaticaSpenta { get; set; }
+
+    /// <summary>
+    /// Ultima copia completa fuori dal PC, scritta dalla versione 1.0.0
+    /// (che non distingueva chiavetta e cloud). Resta per i file già esistenti.
     /// </summary>
     public DateTime? UltimaCopiaEsterna { get; set; }
+
+    public DateTime? UltimaCopiaCloud { get; set; }
+
+    public DateTime? UltimaCopiaChiavetta { get; set; }
+
+    /// <summary>
+    /// <see langword="true"/> quando, a database vuoto, si è già scelto se recuperare
+    /// una copia o iniziare da zero: la Home non lo chiede più.
+    /// </summary>
+    public bool SceltaRecuperoFatta { get; set; }
 }
 
 public class ImpostazioniService(CartelleDati cartelle, ILogger<ImpostazioniService> logger)

@@ -48,6 +48,7 @@ builder.Services.AddSingleton<GeneratoreBollette>();
 builder.Services.AddSingleton<AllegatiService>();
 builder.Services.AddSingleton<ImpostazioniService>();
 builder.Services.AddSingleton<BackupService>();
+builder.Services.AddScoped<RecuperoService>();
 builder.Services.AddScoped<BolletteService>();
 builder.Services.AddScoped<BolletteFisseService>();
 builder.Services.AddScoped<CategorieService>();

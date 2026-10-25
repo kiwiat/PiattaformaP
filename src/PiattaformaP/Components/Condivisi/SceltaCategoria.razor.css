@@ -26,7 +26,7 @@
 
 .tessera.scelta {
     border-color: var(--colore);
-    background: color-mix(in srgb, var(--colore) 14%, white);
+    background: color-mix(in srgb, var(--colore) 14%, var(--superficie));
     box-shadow: 0 0 0 2px var(--colore);
 }
 

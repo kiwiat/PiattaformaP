@@ -2,6 +2,7 @@
 @inject BolletteService Bollette
 @inject TimeProvider Tempo
 @inject BackupService Backup
+@inject RecuperoService Recupero
 
 <PageTitle>Le bollette</PageTitle>
 
@@ -21,6 +22,16 @@
 }
 else
 {
+    @if (messaggioRecupero is not null)
+    {
+        <div class="avviso-ok mb-3 fs-5">@messaggioRecupero</div>
+    }
+
+    @if (proponiRecupero)
+    {
+        <PropostaRecupero OnRecuperato="RecuperatoAsync" OnChiusa="() => proponiRecupero = false" />
+    }
+
     @if (promemoriaCopia is not null)
     {
         <div class="promemoria">
@@ -115,12 +126,25 @@ else
     private List<Bolletta> pagateQuestoMese = [];
 
     private string? promemoriaCopia;
+    private bool proponiRecupero;
+    private string? messaggioRecupero;
 
     private Bolletta? daPagareOra;
     private int? bollettaAperta;
     private bool dialogoNuova;
 
-    protected override async Task OnInitializedAsync() => await CaricaAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        proponiRecupero = await Recupero.DaProporreAsync();
+        await CaricaAsync();
+    }
+
+    private async Task RecuperatoAsync()
+    {
+        proponiRecupero = false;
+        messaggioRecupero = "✔ Bollette recuperate! È tutto com'era.";
+        await CaricaAsync();
+    }
 
     private async Task CaricaAsync()
     {

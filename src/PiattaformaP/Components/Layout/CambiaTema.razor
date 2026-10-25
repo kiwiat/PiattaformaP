@@ -1,0 +1,23 @@
+@* Sole e luna accanto all'ingranaggio: passa dal tema chiaro a quello scuro. *@
+@inject IJSRuntime JS
+
+<button type="button" class="cambia-tema" title="@(scuro ? "Passa al tema chiaro" : "Passa al tema scuro")"
+        aria-label="@(scuro ? "Passa al tema chiaro" : "Passa al tema scuro")" @onclick="CambiaAsync">
+    @(scuro ? "☀️" : "🌙")
+</button>
+
+@code {
+    private bool scuro;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        scuro = await JS.InvokeAsync<string>("temaBollette.get") == "scuro";
+        StateHasChanged();
+    }
+
+    private async Task CambiaAsync() =>
+        scuro = await JS.InvokeAsync<string>("temaBollette.cambia") == "scuro";
+}

@@ -26,6 +26,10 @@ I DATI
 - Ogni tanto, da Impostazioni (l'ingranaggio in alto a destra), fai
   "Copia su chiavetta": cosi' le bollette sono al sicuro anche se il computer si rompe.
 
+SE IL COMPUTER SI ROMPE
+- Sul computer nuovo installa Google Drive (stesso account), poi questa app.
+- All'apertura l'app trova la copia delle bollette: premi "Recupera le mie bollette".
+
 AGGIORNARE
-- Chiudi la finestra, aspetta un paio di minuti e sostituisci solo Bollette.exe.
+- Chiudi la finestra, aspetta 10 secondi e sostituisci solo Bollette.exe.
   La cartella "dati" non va toccata.

@@ -9,6 +9,7 @@
     border: 2px solid var(--bordo);
     border-radius: 12px;
     background: var(--superficie);
+    color: var(--testo);
     font-weight: 600;
     cursor: pointer;
 }

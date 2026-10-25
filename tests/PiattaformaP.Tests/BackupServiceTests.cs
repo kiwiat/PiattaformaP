@@ -99,6 +99,7 @@ public class CopiaAutomaticaTests : IDisposable
     {
         var cloud = Path.Combine(test.Cartelle.Radice, "OneDrive", "Backup bollette");
         test.Impostazioni().Modifica(i => i.CartellaCopiaAutomatica = cloud);
+        await test.Bollette().CreaAsync(new Bolletta { CategoriaId = 1, Importo = 10m, Scadenza = DbDiTest.Oggi });
 
         Assert.NotNull(await test.Backup().CopiaAutomaticaAsync());
         Assert.Null(await test.Backup().CopiaAutomaticaAsync());

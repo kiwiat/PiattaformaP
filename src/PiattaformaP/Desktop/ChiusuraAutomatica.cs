@@ -3,29 +3,45 @@ using Microsoft.AspNetCore.Components.Server.Circuits;
 namespace PiattaformaP.Desktop;
 
 /// <summary>
-/// Conta le finestre aperte (i circuiti di Blazor).
+/// Conta le finestre collegate in questo momento (le connessioni di Blazor).
 /// </summary>
+/// <remarks>
+/// Conta le connessioni e non i circuiti: quando la finestra si chiude la connessione
+/// cade subito, mentre il circuito Blazor resta vivo qualche minuto in attesa di riconnessione.
+/// </remarks>
 public class ContatoreFinestre(TimeProvider timeProvider) : CircuitHandler
 {
-    private int aperte;
+    private int collegate;
+    private int maiCollegata = 1;
     private long ultimaChiusura = timeProvider.GetTimestamp();
 
-    public int Aperte => Volatile.Read(ref aperte);
+    public int Collegate => Volatile.Read(ref collegate);
 
     /// <summary>
-    /// Da quanto tempo non c'è nessuna finestra aperta (o da quanto è partita l'app).
+    /// <see langword="true"/> finché nessuna finestra si è ancora collegata (app appena avviata).
+    /// </summary>
+    public bool MaiCollegata => Volatile.Read(ref maiCollegata) == 1;
+
+    /// <summary>
+    /// Da quanto tempo non c'è nessuna finestra collegata (o da quanto è partita l'app).
     /// </summary>
     public TimeSpan TempoSenzaFinestre => timeProvider.GetElapsedTime(Interlocked.Read(ref ultimaChiusura));
 
-    public override Task OnCircuitOpenedAsync(Circuit circuit, CancellationToken cancellationToken)
+    /// <summary>
+    /// Riparte da zero il conteggio del tempo senza finestre (es. al risveglio dallo standby).
+    /// </summary>
+    public void Rimanda() => Interlocked.Exchange(ref ultimaChiusura, timeProvider.GetTimestamp());
+
+    public override Task OnConnectionUpAsync(Circuit circuit, CancellationToken cancellationToken)
     {
-        Interlocked.Increment(ref aperte);
+        Interlocked.Increment(ref collegate);
+        Volatile.Write(ref maiCollegata, 0);
         return Task.CompletedTask;
     }
 
-    public override Task OnCircuitClosedAsync(Circuit circuit, CancellationToken cancellationToken)
+    public override Task OnConnectionDownAsync(Circuit circuit, CancellationToken cancellationToken)
     {
-        if (Interlocked.Decrement(ref aperte) == 0)
+        if (Interlocked.Decrement(ref collegate) == 0)
             Interlocked.Exchange(ref ultimaChiusura, timeProvider.GetTimestamp());
 
         return Task.CompletedTask;
@@ -33,27 +49,41 @@ public class ContatoreFinestre(TimeProvider timeProvider) : CircuitHandler
 }
 
 /// <summary>
-/// Spegne l'applicazione quando tutte le finestre sono chiuse da un po':
-/// sul PC di papà non deve restare niente acceso in background.
+/// Spegne l'applicazione pochi secondi dopo la chiusura dell'ultima finestra:
+/// sul PC di papà non deve restare niente acceso, e l'exe si deve poter sostituire subito.
 /// </summary>
 /// <remarks>
-/// Blazor tiene vivo un circuito disconnesso per qualche minuto (per riconnettersi
-/// se il PC va in standby), quindi lo spegnimento arriva qualche minuto dopo la chiusura.
+/// I secondi di attesa coprono il ricaricamento della pagina (la connessione cade e torna subito).
+/// All'avvio l'attesa è più lunga, perché su un PC lento Edge può metterci un po' ad aprirsi.
 /// </remarks>
 public class ChiusuraAutomatica(
     ContatoreFinestre finestre,
+    TimeProvider timeProvider,
     IHostApplicationLifetime lifetime,
     IConfiguration configurazione,
     ILogger<ChiusuraAutomatica> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var attesa = TimeSpan.FromMinutes(configurazione.GetValue("Avvio:MinutiPrimaDiChiudere", 2.0));
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(20));
+        var dopoChiusura = TimeSpan.FromSeconds(configurazione.GetValue("Avvio:SecondiPrimaDiChiudere", 10));
+        var allAvvio = TimeSpan.FromSeconds(configurazione.GetValue("Avvio:SecondiAttesaPrimaFinestra", 120));
+        var intervallo = TimeSpan.FromSeconds(2);
+        using var timer = new PeriodicTimer(intervallo);
+        // Orologio di sistema, non il cronometro: su alcuni sistemi il cronometro si ferma in standby.
+        var ultimoGiro = timeProvider.GetUtcNow();
 
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
-            if (finestre.Aperte > 0 || finestre.TempoSenzaFinestre < attesa)
+            // Molto più tempo del previsto dall'ultimo giro: il PC era in standby.
+            // La finestra si sta riconnettendo, quindi si aspetta di nuovo da capo.
+            if (timeProvider.GetUtcNow() - ultimoGiro > intervallo * 10)
+                finestre.Rimanda();
+
+            ultimoGiro = timeProvider.GetUtcNow();
+
+            var attesa = finestre.MaiCollegata ? allAvvio : dopoChiusura;
+
+            if (finestre.Collegate > 0 || finestre.TempoSenzaFinestre < attesa)
                 continue;
 
             logger.LogInformation("Nessuna finestra aperta: chiusura dell'applicazione");

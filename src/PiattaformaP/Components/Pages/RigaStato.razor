@@ -1,0 +1,54 @@
+@* Una riga di "Stato delle copie": pallino colorato, dove, quando. *@
+
+<div class="riga-stato">
+    <span class="pallino pallino-@Colore"></span>
+    <div class="flex-grow-1">
+        <div class="fw-semibold">@Titolo</div>
+        <div class="testo-secondario small text-break">@Nota</div>
+    </div>
+    <div class="quando testo-@Colore">@Quando</div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Titolo { get; set; } = string.Empty;
+
+    [Parameter]
+    public DateTime? Data { get; set; }
+
+    [Parameter]
+    public string? Nota { get; set; }
+
+    /// <summary>
+    /// Fino a quanti giorni la copia è "fresca" (verde).
+    /// </summary>
+    [Parameter]
+    public int GiorniVerde { get; set; }
+
+    /// <summary>
+    /// Fino a quanti giorni è ancora accettabile (giallo); oltre è rossa.
+    /// </summary>
+    [Parameter]
+    public int GiorniGiallo { get; set; }
+
+    [Parameter, EditorRequired]
+    public DateTime Oggi { get; set; }
+
+    private int? Giorni => Data is { } d ? (Oggi.Date - d.Date).Days : null;
+
+    private string Colore => Giorni switch
+    {
+        null => "rosso",
+        var g when g <= GiorniVerde => "verde",
+        var g when g <= GiorniGiallo => "giallo",
+        _ => "rosso"
+    };
+
+    private string Quando => Giorni switch
+    {
+        null => "mai",
+        0 => $"oggi alle {Data!.Value:HH:mm}",
+        1 => "ieri",
+        var g => $"{g} giorni fa"
+    };
+}

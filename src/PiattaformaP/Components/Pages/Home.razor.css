@@ -15,8 +15,8 @@
 }
 
 .bordo-rosso {
-    border-color: #FCA5A5;
-    background: #FFF7F7;
+    border-color: var(--scaduta-bordo);
+    background: var(--scaduta-sfondo);
 }
 
 .promemoria {
@@ -24,7 +24,7 @@
     align-items: center;
     gap: 1rem;
     background: var(--giallo-chiaro);
-    border: 1px solid #FCD34D;
+    border: 1px solid var(--promemoria-bordo);
     border-radius: var(--raggio);
     padding: .9rem 1.25rem;
     margin-bottom: 1.5rem;

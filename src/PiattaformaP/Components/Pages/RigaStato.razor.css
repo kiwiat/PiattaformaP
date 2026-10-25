@@ -1,0 +1,18 @@
+.riga-stato {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    padding: .7rem 1rem;
+    border: 1px solid var(--divisore);
+    border-radius: 12px;
+    background: var(--superficie-2);
+}
+
+.quando {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.testo-verde { color: var(--verde); }
+.testo-giallo { color: var(--giallo); }
+.testo-rosso { color: var(--rosso); }

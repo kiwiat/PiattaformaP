@@ -1,0 +1,13 @@
+.cambia-tema {
+    border: none;
+    background: none;
+    border-radius: 999px;
+    font-size: 1.3rem;
+    padding: .4rem .8rem;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.cambia-tema:hover {
+    background: var(--sfondo);
+}
