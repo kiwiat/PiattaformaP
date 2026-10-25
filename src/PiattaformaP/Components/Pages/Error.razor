@@ -1,0 +1,25 @@
+@page "/Error"
+@using System.Diagnostics
+
+<PageTitle>Errore</PageTitle>
+
+<div class="vuoto">
+    <div class="vuoto-icona">😕</div>
+    <h1>Qualcosa è andato storto</h1>
+    <p>Chiudi e riapri l'app. Se succede ancora, il dettaglio è nel file <code>dati\log.txt</code>.</p>
+
+    @if (!string.IsNullOrEmpty(RequestId))
+    {
+        <p class="testo-secondario">Codice: <code>@RequestId</code></p>
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string? RequestId { get; set; }
+
+    protected override void OnInitialized() =>
+        RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

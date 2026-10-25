@@ -1,0 +1,119 @@
+@* "Ho pagato": conferma importo, giorno e modo del pagamento, con la ricevuta se c'è. *@
+@inject BolletteService Bollette
+@inject AllegatiService Allegati
+@inject TimeProvider Tempo
+
+<Dialogo Titolo="Ho pagato" OnChiudi="() => OnChiuso.InvokeAsync(false)">
+    <ChildContent>
+        <div class="intestazione mb-3">
+            <span class="icona">@Bolletta.Categoria?.Icona</span>
+            <div>
+                <div class="fw-bold fs-5">@Bolletta.Titolo</div>
+                <div class="testo-secondario">
+                    @(Bolletta.Periodo ?? Bolletta.Categoria?.Nome) · scadenza @Data(Bolletta.Scadenza)
+                </div>
+            </div>
+        </div>
+
+        @if (errore is not null)
+        {
+            <div class="avviso-errore mb-3">@errore</div>
+        }
+
+        <div class="row g-3">
+            <div class="col-sm-6">
+                <label class="form-label" for="importo-pagato">Quanto hai pagato</label>
+                <div class="input-group">
+                    <InputNumber id="importo-pagato" class="form-control form-control-lg" @bind-Value="importo" step="0.01" min="0" />
+                    <span class="input-group-text fs-5">€</span>
+                </div>
+                @if (Bolletta.ImportoStimato)
+                {
+                    <div class="form-text text-primary fw-semibold">
+                        È l'importo previsto: controlla che sia quello della bolletta.
+                    </div>
+                }
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label" for="data-pagamento">Quando</label>
+                <InputDate id="data-pagamento" class="form-control form-control-lg" @bind-Value="data" max="@oggi.ToString("yyyy-MM-dd")" />
+            </div>
+
+            <div class="col-12">
+                <label class="form-label">Come</label>
+                <SceltaMetodo @bind-Valore="metodo" />
+            </div>
+
+            <div class="col-12">
+                <label class="form-label">Ricevuta <span class="testo-secondario fw-normal">(facoltativa)</span></label>
+                <CaricaFile @bind-File="ricevute" />
+            </div>
+        </div>
+    </ChildContent>
+    <Piede>
+        <button class="btn btn-outline-secondary btn-lg" @onclick="() => OnChiuso.InvokeAsync(false)" disabled="@salvataggio">
+            Annulla
+        </button>
+        <button class="btn btn-pagato btn-lg" @onclick="ConfermaAsync" disabled="@salvataggio">
+            @(salvataggio ? "Salvo…" : "✔ Conferma pagamento")
+        </button>
+    </Piede>
+</Dialogo>
+
+@code {
+    [Parameter, EditorRequired]
+    public Bolletta Bolletta { get; set; } = null!;
+
+    /// <summary>
+    /// Chiamato alla chiusura: <see langword="true"/> se il pagamento è stato salvato.
+    /// </summary>
+    [Parameter]
+    public EventCallback<bool> OnChiuso { get; set; }
+
+    private DateOnly oggi;
+    private decimal importo;
+    private DateOnly data;
+    private MetodoPagamento? metodo;
+    private List<FileScelto> ricevute = [];
+    private string? errore;
+    private bool salvataggio;
+
+    protected override void OnInitialized()
+    {
+        oggi = Tempo.Oggi();
+        importo = Bolletta.Importo;
+        data = oggi;
+        metodo = Bolletta.Metodo;
+    }
+
+    private async Task ConfermaAsync()
+    {
+        errore = null;
+
+        if (metodo is null)
+        {
+            errore = "Scegli come hai pagato.";
+            return;
+        }
+
+        salvataggio = true;
+
+        try
+        {
+            await Bollette.PagaAsync(Bolletta.Id, importo, data, metodo.Value);
+
+            foreach (var file in ricevute)
+                await Allegati.SalvaAsync(Bolletta.Id, file);
+
+            await OnChiuso.InvokeAsync(true);
+        }
+        catch (ErroreValidazione ex)
+        {
+            errore = ex.Message;
+        }
+        finally
+        {
+            salvataggio = false;
+        }
+    }
+}

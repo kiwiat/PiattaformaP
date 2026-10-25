@@ -1,0 +1,156 @@
+.scelta-anno {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+}
+
+.anno {
+    font-size: 1.6rem;
+    font-weight: 700;
+    min-width: 4.5rem;
+    text-align: center;
+}
+
+.riassunto {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+/* ===== Mese per mese ===== */
+
+.mesi {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: .5rem;
+    align-items: end;
+}
+
+.mese {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .3rem;
+}
+
+.valore {
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--testo-secondario);
+    min-height: 1.1rem;
+    white-space: nowrap;
+}
+
+.colonna {
+    height: 200px;
+    width: 100%;
+    max-width: 56px;
+    display: flex;
+    align-items: flex-end;
+    background: #F3F5F8;
+    border-radius: 8px;
+}
+
+.barra {
+    width: 100%;
+    background: var(--primario);
+    border-radius: 8px;
+    min-height: 0;
+}
+
+.corrente .barra {
+    background: #14B8A6;
+}
+
+.futuro .colonna {
+    background: repeating-linear-gradient(45deg, #F3F5F8, #F3F5F8 6px, #EBEFF3 6px, #EBEFF3 12px);
+}
+
+.nome-mese {
+    font-weight: 600;
+    font-size: .95rem;
+}
+
+.corrente .nome-mese {
+    color: var(--primario);
+}
+
+/* ===== Per categoria ===== */
+
+.categoria {
+    display: grid;
+    grid-template-columns: 260px 1fr 150px;
+    align-items: center;
+    gap: 1rem;
+    padding: .6rem 0;
+    border-bottom: 1px solid #EDF1F4;
+}
+
+.categoria-nome {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    flex-wrap: wrap;
+}
+
+.categoria-barre {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.barra-orizzontale {
+    height: 18px;
+    background: var(--colore);
+    border-radius: 6px;
+    min-width: 2px;
+}
+
+.barra-orizzontale.anno-prima {
+    height: 8px;
+    background: color-mix(in srgb, var(--colore) 35%, white);
+}
+
+.categoria-totale {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.legenda {
+    display: flex;
+    gap: 1.5rem;
+}
+
+.campione {
+    display: inline-block;
+    width: 1.4rem;
+    height: .7rem;
+    border-radius: 4px;
+    background: var(--testo-secondario);
+    vertical-align: middle;
+}
+
+.campione.anno-prima {
+    background: #CBD5E1;
+    height: .4rem;
+}
+
+@media (max-width: 800px) {
+    .categoria {
+        grid-template-columns: 1fr 120px;
+    }
+
+    .categoria-barre {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .mesi {
+        gap: .2rem;
+    }
+
+    .valore {
+        display: none;
+    }
+}

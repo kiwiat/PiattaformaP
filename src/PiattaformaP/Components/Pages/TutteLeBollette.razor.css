@@ -1,0 +1,12 @@
+.filtri {
+    display: grid;
+    grid-template-columns: 140px 220px 160px 1fr;
+    gap: 1rem;
+    align-items: end;
+}
+
+@media (max-width: 800px) {
+    .filtri {
+        grid-template-columns: 1fr 1fr;
+    }
+}

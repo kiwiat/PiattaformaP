@@ -1,0 +1,377 @@
+@page "/impostazioni"
+@using PiattaformaP.Dati
+@using PiattaformaP.Desktop
+@inject BackupService Backup
+@inject CategorieService CategorieSrv
+@inject CartelleDati Cartelle
+@inject ImpostazioniService ImpostazioniSrv
+
+<PageTitle>Impostazioni</PageTitle>
+
+<h1 class="mb-4">Impostazioni</h1>
+
+@if (messaggio is not null)
+{
+    <div class="@(messaggioOk ? "avviso-ok" : "avviso-errore") mb-3">@messaggio</div>
+}
+
+@* ===== Chiavetta ===== *@
+<section class="riquadro mb-4">
+    <h2>💾 Copia di sicurezza su chiavetta</h2>
+    <p class="testo-secondario">
+        Infila una chiavetta USB e premi il pulsante: viene copiato tutto (bollette e file allegati).
+        Fallo ogni tanto, ad esempio una volta al mese.
+    </p>
+
+    @if (unita.Count == 0)
+    {
+        <div class="vuoto-piccolo d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <span>Nessuna chiavetta trovata.</span>
+            <button class="btn btn-outline-primary" @onclick="CercaUnita">🔄 Ho inserito la chiavetta</button>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-wrap gap-2">
+            @foreach (var u in unita)
+            {
+                <button class="btn btn-primary btn-lg" @onclick="() => CopiaSuUnitaAsync(u)" disabled="@occupato">
+                    @(occupato ? "Copia in corso…" : $"💾 Copia su {u.Nome}")
+                </button>
+            }
+            <button class="btn btn-outline-secondary" @onclick="CercaUnita">🔄 Aggiorna</button>
+        </div>
+    }
+</section>
+
+@* ===== Copia automatica nel cloud ===== *@
+<section class="riquadro mb-4">
+    <h2>☁️ Copia automatica nel cloud</h2>
+    <p class="testo-secondario">
+        Ogni giorno l'app mette una copia completa (bollette e allegati) in questa cartella.
+        Se è dentro Google Drive o OneDrive finisce anche su Internet:
+        se il computer si rompe, le bollette sono salve senza fare niente.
+    </p>
+
+    <div class="d-flex gap-2 flex-wrap">
+        <input class="form-control flex-grow-1" style="min-width: 320px" placeholder="Nessuna cartella: copia automatica spenta"
+               @bind="cartellaAutomatica" />
+        @if (googleDrive is not null && cartellaAutomatica != googleDrive)
+        {
+            <button class="btn btn-outline-primary" @onclick="() => cartellaAutomatica = googleDrive">Usa Google Drive</button>
+        }
+        @if (oneDrive is not null && cartellaAutomatica != oneDrive)
+        {
+            <button class="btn btn-outline-primary" @onclick="() => cartellaAutomatica = oneDrive">Usa OneDrive</button>
+        }
+        <button class="btn btn-primary" @onclick="SalvaCartellaAutomaticaAsync" disabled="@occupato">Salva e copia adesso</button>
+    </div>
+    @if (oneDrive is null && googleDrive is null)
+    {
+        <div class="form-text">
+            Né Google Drive né OneDrive trovati su questo computer. Installa "Google Drive per desktop",
+            oppure scrivi un'altra cartella (es. un disco esterno sempre collegato).
+        </div>
+    }
+    @if (giorniUltimaCopia is { } giorni)
+    {
+        <div class="form-text">Ultima copia fuori dal computer: @(giorni == 0 ? "oggi" : giorni == 1 ? "ieri" : $"{giorni} giorni fa").</div>
+    }
+</section>
+
+@* ===== Backup automatici ===== *@
+<section class="riquadro mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <h2 class="mb-0">🗂️ Backup sul computer</h2>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-secondary" @onclick="() => ApriCartella(Cartelle.Backup)">📂 Apri cartella</button>
+            <button class="btn btn-outline-primary" @onclick="FaiBackup" disabled="@occupato">Fai un backup adesso</button>
+        </div>
+    </div>
+    <p class="testo-secondario">
+        Ogni giorno, alla prima apertura, l'app salva una copia delle bollette (tiene le ultime @BackupService.BackupAutomaticiDaTenere).
+        Se qualcosa va storto puoi tornare a una copia precedente.
+    </p>
+
+    @if (backup.Count == 0)
+    {
+        <div class="vuoto-piccolo">Nessun backup ancora: il primo verrà fatto domani all'apertura.</div>
+    }
+    else
+    {
+        <table class="tabella">
+            <thead>
+            <tr>
+                <th>Data</th>
+                <th>Tipo</th>
+                <th class="text-end">Dimensione</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var b in backup.Take(mostraTutti ? int.MaxValue : 5))
+            {
+                <tr @key="b.Nome">
+                    <td class="text-nowrap">@b.Data.ToString("dddd d MMMM yyyy, HH:mm")</td>
+                    <td>@(b.Automatico ? "automatico" : b.Nome.Contains("prima-del-ripristino") ? "prima di un ripristino" : "fatto a mano")</td>
+                    <td class="importo">@Dimensione(b.Dimensione)</td>
+                    <td class="text-end">
+                        @if (daRipristinare == b.Nome)
+                        {
+                            <span class="me-2 fw-semibold">Sicuro?</span>
+                            <button class="btn btn-sm btn-danger" @onclick="() => RipristinaAsync(b)" disabled="@occupato">Sì, torna a questa copia</button>
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => daRipristinare = null">No</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => daRipristinare = b.Nome">Ripristina</button>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+
+        @if (backup.Count > 5)
+        {
+            <button class="btn btn-link mt-2 p-0" @onclick="() => mostraTutti = !mostraTutti">
+                @(mostraTutti ? "Mostra meno" : $"Mostra tutti ({backup.Count})")
+            </button>
+        }
+    }
+</section>
+
+@* ===== Categorie ===== *@
+<section class="riquadro mb-4">
+    <h2>🏷️ Tipi di bolletta</h2>
+    <p class="testo-secondario">Aggiungi un tipo se manca (ad esempio "Mensa" o "Veterinario").</p>
+
+    <div class="categorie">
+        @foreach (var c in categorie)
+        {
+            <div class="categoria" @key="c.Id">
+                @if (inModifica == c.Id)
+                {
+                    <select class="form-select icona-scelta" @bind="iconaModifica">
+                        @foreach (var i in CategorieService.IconeDisponibili.Append(c.Icona).Distinct())
+                        {
+                            <option value="@i">@i</option>
+                        }
+                    </select>
+                    <input class="form-control" @bind="nomeModifica" />
+                    <button class="btn btn-primary btn-sm" @onclick="() => SalvaCategoriaAsync(c)">Salva</button>
+                    <button class="btn btn-outline-secondary btn-sm" @onclick="() => inModifica = null">Annulla</button>
+                }
+                else
+                {
+                    <span class="fs-4">@c.Icona</span>
+                    <span class="flex-grow-1 fw-semibold">@c.Nome</span>
+                    <button class="btn btn-sm btn-link" @onclick="() => IniziaModifica(c)">Rinomina</button>
+                    <button class="btn btn-sm btn-link text-danger" @onclick="() => EliminaCategoriaAsync(c)">Elimina</button>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="nuova-categoria mt-3">
+        <select class="form-select icona-scelta" @bind="iconaNuova" title="Icona">
+            @foreach (var i in CategorieService.IconeDisponibili)
+            {
+                <option value="@i">@i</option>
+            }
+        </select>
+        <input class="form-control" placeholder="Nome del nuovo tipo" @bind="nomeNuovo" />
+        <button class="btn btn-primary" @onclick="AggiungiCategoriaAsync">➕ Aggiungi</button>
+    </div>
+</section>
+
+@* ===== Informazioni ===== *@
+<section class="riquadro">
+    <h2>ℹ️ Informazioni</h2>
+    <p class="mb-1">Versione <strong>@Versione</strong></p>
+    <p class="mb-2 testo-secondario">I dati sono nella cartella <code>@Cartelle.Radice</code></p>
+    <button class="btn btn-outline-secondary" @onclick="() => ApriCartella(Cartelle.Radice)">📂 Apri la cartella dei dati</button>
+</section>
+
+@code {
+    private static readonly string Versione =
+        typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "?";
+
+    private List<Unita> unita = [];
+    private List<InfoBackup> backup = [];
+    private List<Categoria> categorie = [];
+    private string? messaggio;
+    private bool messaggioOk;
+    private bool occupato;
+    private bool mostraTutti;
+    private string? daRipristinare;
+
+    private string? cartellaAutomatica;
+    private readonly string? oneDrive = ImpostazioniService.CartellaOneDrive();
+    private readonly string? googleDrive = ImpostazioniService.CartellaGoogleDrive();
+    private int? giorniUltimaCopia;
+
+    private int? inModifica;
+    private string nomeModifica = "";
+    private string iconaModifica = "";
+    private string nomeNuovo = "";
+    private string iconaNuova = CategorieService.IconeDisponibili[0];
+
+    protected override async Task OnInitializedAsync()
+    {
+        CercaUnita();
+        backup = Backup.Elenco();
+        categorie = await CategorieSrv.ElencoAsync();
+        cartellaAutomatica = ImpostazioniSrv.Leggi().CartellaCopiaAutomatica;
+        giorniUltimaCopia = Backup.GiorniDallUltimaCopiaEsterna();
+    }
+
+    private async Task SalvaCartellaAutomaticaAsync()
+    {
+        var cartella = string.IsNullOrWhiteSpace(cartellaAutomatica) ? null : cartellaAutomatica.Trim();
+        ImpostazioniSrv.Modifica(i => i.CartellaCopiaAutomatica = cartella);
+
+        if (cartella is null)
+        {
+            Esito("Copia automatica spenta.", true);
+            return;
+        }
+
+        occupato = true;
+
+        try
+        {
+            var zip = await Backup.CopiaAutomaticaAsync();
+            giorniUltimaCopia = Backup.GiorniDallUltimaCopiaEsterna();
+            Esito(zip is null ? "✔ Salvato. La copia di oggi c'era già." : $"✔ Salvato. Prima copia fatta: {zip}", true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Esito($"Non riesco a scrivere in quella cartella: {ex.Message}", false);
+        }
+        finally
+        {
+            occupato = false;
+        }
+    }
+
+    private void CercaUnita() => unita = BackupService.UnitaRimovibili();
+
+    private void Esito(string testo, bool ok)
+    {
+        messaggio = testo;
+        messaggioOk = ok;
+    }
+
+    private async Task CopiaSuUnitaAsync(Unita u)
+    {
+        occupato = true;
+
+        try
+        {
+            var zip = await Backup.CopiaSuUnitaAsync(u.Radice);
+            giorniUltimaCopia = Backup.GiorniDallUltimaCopiaEsterna();
+            Esito($"✔ Copia fatta! Il file è sulla chiavetta: {zip}", true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Esito($"Non sono riuscito a copiare sulla chiavetta: {ex.Message}", false);
+        }
+        finally
+        {
+            occupato = false;
+        }
+    }
+
+    private void FaiBackup()
+    {
+        Backup.Esegui();
+        backup = Backup.Elenco();
+        Esito("✔ Backup fatto.", true);
+    }
+
+    private async Task RipristinaAsync(InfoBackup b)
+    {
+        occupato = true;
+
+        try
+        {
+            await Backup.RipristinaAsync(b.Nome);
+            backup = Backup.Elenco();
+            categorie = await CategorieSrv.ElencoAsync();
+            Esito($"✔ Bollette riportate a com'erano {b.Data:dddd d MMMM 'alle' HH:mm}.", true);
+        }
+        catch (ErroreValidazione ex)
+        {
+            Esito(ex.Message, false);
+        }
+        finally
+        {
+            occupato = false;
+            daRipristinare = null;
+        }
+    }
+
+    private void ApriCartella(string percorso)
+    {
+        try
+        {
+            FinestraApp.ApriCartella(percorso);
+        }
+        catch (Exception ex)
+        {
+            Esito($"Non riesco ad aprire la cartella: {ex.Message}", false);
+        }
+    }
+
+    private void IniziaModifica(Categoria c)
+    {
+        inModifica = c.Id;
+        nomeModifica = c.Nome;
+        iconaModifica = c.Icona;
+    }
+
+    private async Task SalvaCategoriaAsync(Categoria c)
+    {
+        try
+        {
+            await CategorieSrv.ModificaAsync(c.Id, nomeModifica, iconaModifica);
+            inModifica = null;
+            categorie = await CategorieSrv.ElencoAsync();
+            messaggio = null;
+        }
+        catch (ErroreValidazione ex)
+        {
+            Esito(ex.Message, false);
+        }
+    }
+
+    private async Task AggiungiCategoriaAsync()
+    {
+        try
+        {
+            await CategorieSrv.CreaAsync(nomeNuovo, iconaNuova);
+            nomeNuovo = "";
+            categorie = await CategorieSrv.ElencoAsync();
+            Esito("✔ Tipo di bolletta aggiunto.", true);
+        }
+        catch (ErroreValidazione ex)
+        {
+            Esito(ex.Message, false);
+        }
+    }
+
+    private async Task EliminaCategoriaAsync(Categoria c)
+    {
+        try
+        {
+            await CategorieSrv.EliminaAsync(c.Id);
+            categorie = await CategorieSrv.ElencoAsync();
+            Esito($"✔ \"{c.Nome}\" eliminato.", true);
+        }
+        catch (ErroreValidazione ex)
+        {
+            Esito(ex.Message, false);
+        }
+    }
+}

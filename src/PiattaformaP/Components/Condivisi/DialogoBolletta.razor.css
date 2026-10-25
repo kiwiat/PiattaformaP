@@ -1,0 +1,46 @@
+.stato {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .6rem;
+}
+
+.opzione {
+    padding: .8rem;
+    border: 2px solid var(--bordo);
+    border-radius: 12px;
+    background: var(--superficie);
+    font-weight: 700;
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+.scelta-gialla {
+    border-color: #F59E0B;
+    background: var(--giallo-chiaro);
+}
+
+.scelta-verde {
+    border-color: #22C55E;
+    background: var(--verde-chiaro);
+}
+
+.allegati {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 .7rem;
+}
+
+.allegati li {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    padding: .3rem 0;
+}
+
+.allegati a {
+    flex: 1;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

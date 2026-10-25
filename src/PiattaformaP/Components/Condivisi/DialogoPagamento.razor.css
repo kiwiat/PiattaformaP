@@ -1,0 +1,13 @@
+.intestazione {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    background: var(--sfondo);
+    border-radius: 12px;
+    padding: .8rem 1rem;
+}
+
+.icona {
+    font-size: 2.2rem;
+    line-height: 1;
+}

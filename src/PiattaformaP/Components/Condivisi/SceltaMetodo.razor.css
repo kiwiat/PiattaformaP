@@ -1,0 +1,35 @@
+.metodi {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+    gap: .5rem;
+}
+
+.metodo {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .65rem .8rem;
+    border: 2px solid var(--bordo);
+    border-radius: 12px;
+    background: var(--superficie);
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--testo);
+    text-align: left;
+}
+
+.metodo:hover {
+    border-color: var(--primario);
+}
+
+.metodo.scelto {
+    border-color: var(--primario);
+    background: var(--primario-chiaro);
+    box-shadow: 0 0 0 2px var(--primario);
+}
+
+.icona {
+    font-size: 1.4rem;
+    line-height: 1;
+}

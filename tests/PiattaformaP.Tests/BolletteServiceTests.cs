@@ -1,0 +1,104 @@
+using PiattaformaP.Dominio;
+using PiattaformaP.Servizi;
+using PiattaformaP.Tests.Supporto;
+
+namespace PiattaformaP.Tests;
+
+public class BolletteServiceTests : IDisposable
+{
+    private readonly DbDiTest test = new();
+
+    public void Dispose() => test.Dispose();
+
+    private Task<Bolletta> CreaAsync(int categoria, decimal importo, DateOnly scadenza, string? fornitore = null) =>
+        test.Bollette().CreaAsync(new Bolletta
+        {
+            CategoriaId = categoria,
+            Importo = importo,
+            Scadenza = scadenza,
+            Fornitore = fornitore
+        });
+
+    [Fact]
+    public async Task HoPagato_RegistraPagamentoEImportoVero()
+    {
+        var bolletta = await CreaAsync(1, 80m, DbDiTest.Oggi.AddDays(5));
+
+        await test.Bollette().PagaAsync(bolletta.Id, 83.45m, DbDiTest.Oggi, MetodoPagamento.BollettinoPostale);
+
+        var pagata = await test.Bollette().GetAsync(bolletta.Id);
+        Assert.True(pagata!.Pagata);
+        Assert.Equal(83.45m, pagata.Importo);
+        Assert.Equal(MetodoPagamento.BollettinoPostale, pagata.Metodo);
+        Assert.Empty(await test.Bollette().DaPagareAsync());
+        Assert.Single(await test.Bollette().PagateDiRecenteAsync());
+    }
+
+    [Fact]
+    public async Task HoPagato_NonAccettaDateFuture()
+    {
+        var bolletta = await CreaAsync(1, 80m, DbDiTest.Oggi.AddDays(5));
+
+        await Assert.ThrowsAsync<ErroreValidazione>(() =>
+            test.Bollette().PagaAsync(bolletta.Id, 80m, DbDiTest.Oggi.AddDays(1), MetodoPagamento.Contanti));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    [InlineData(1_000_000)]
+    public async Task Crea_RifiutaImportiSbagliati(decimal importo)
+    {
+        await Assert.ThrowsAsync<ErroreValidazione>(() => CreaAsync(1, importo, DbDiTest.Oggi));
+    }
+
+    [Fact]
+    public async Task Crea_RifiutaCategoriaInesistente()
+    {
+        await Assert.ThrowsAsync<ErroreValidazione>(() => CreaAsync(999, 10m, DbDiTest.Oggi));
+    }
+
+    [Fact]
+    public async Task GliImportiRestanoEsattiAlCentesimo()
+    {
+        var bolletta = await CreaAsync(1, 0.10m + 0.20m, DbDiTest.Oggi);
+
+        Assert.Equal(0.30m, (await test.Bollette().GetAsync(bolletta.Id))!.Importo);
+    }
+
+    [Fact]
+    public async Task Cerca_FiltraPerAnnoStatoETestoSenzaAccenti()
+    {
+        var luce = await CreaAsync(1, 80m, new DateOnly(2026, 3, 1), "Società Elettrica");
+        await CreaAsync(2, 60m, new DateOnly(2026, 4, 1), "Gas Spa");
+        await CreaAsync(1, 70m, new DateOnly(2025, 3, 1), "Società Elettrica");
+        await test.Bollette().PagaAsync(luce.Id, 80m, DbDiTest.Oggi, MetodoPagamento.PagoPA);
+
+        Assert.Equal(2, (await test.Bollette().CercaAsync(new FiltroBollette(Anno: 2026))).Count);
+        Assert.Single(await test.Bollette().CercaAsync(new FiltroBollette(Anno: 2026, Pagate: true)));
+        Assert.Equal(2, (await test.Bollette().CercaAsync(new FiltroBollette(Testo: "societa elettrica"))).Count);
+        Assert.Single(await test.Bollette().CercaAsync(new FiltroBollette(Testo: "luce", Anno: 2025)));
+    }
+
+    [Fact]
+    public async Task Elimina_CancellaAncheIFileAllegati()
+    {
+        var bolletta = await CreaAsync(1, 80m, DbDiTest.Oggi);
+        var allegato = await test.Allegati().SalvaAsync(bolletta.Id, new FileScelto("bolletta.pdf", "application/pdf", [1, 2, 3]));
+        var percorso = test.Allegati().Percorso(allegato);
+        Assert.True(File.Exists(percorso));
+
+        await test.Bollette().EliminaAsync(bolletta.Id);
+
+        Assert.False(File.Exists(percorso));
+        Assert.Null(await test.Bollette().GetAsync(bolletta.Id));
+    }
+
+    [Fact]
+    public async Task Anni_ComprendeSempreQuelloInCorso()
+    {
+        await CreaAsync(1, 80m, new DateOnly(2024, 5, 1));
+
+        Assert.Equal([2026, 2024], await test.Bollette().AnniAsync());
+    }
+}

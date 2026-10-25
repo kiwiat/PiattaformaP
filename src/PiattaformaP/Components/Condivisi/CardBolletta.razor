@@ -1,0 +1,84 @@
+@* Una bolletta nella Home: icona, chi la manda, quando scade, quanto, e il pulsante "Ho pagato". *@
+
+<div class="card-bolletta @Classe" style="--colore: @(Bolletta.Categoria?.Colore ?? "#64748B")">
+    <div class="icona">@Bolletta.Categoria?.Icona</div>
+
+    <div class="dati" @onclick="() => OnApri.InvokeAsync(Bolletta)" title="Apri la bolletta">
+        <div class="titolo">@Bolletta.Titolo</div>
+        <div class="dettagli">
+            @if (!string.IsNullOrWhiteSpace(Bolletta.Fornitore))
+            {
+                <span>@Bolletta.Categoria?.Nome</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(Bolletta.Periodo))
+            {
+                <span>@Bolletta.Periodo</span>
+            }
+            @if (Bolletta.Allegati.Count > 0)
+            {
+                <span title="File allegati">📎 @Bolletta.Allegati.Count</span>
+            }
+        </div>
+        <div class="quando">
+            @if (Bolletta.Pagata)
+            {
+                <span>Pagata @DataLunga(Bolletta.DataPagamento!.Value, Oggi)</span>
+                @if (Bolletta.Metodo is { } metodo)
+                {
+                    <span class="testo-secondario"> · @metodo.Icona() @metodo.Nome()</span>
+                }
+            }
+            else
+            {
+                <strong>@QuandoScade(Bolletta.Scadenza, Oggi)</strong>
+                <span class="testo-secondario"> · @DataLunga(Bolletta.Scadenza, Oggi)</span>
+                @if (Bolletta.Metodo == MetodoPagamento.Domiciliazione)
+                {
+                    <span class="testo-secondario"> · 🏦 la paga la banca</span>
+                }
+            }
+        </div>
+    </div>
+
+    <div class="cifra">
+        <div class="importo-grande">@Euro(Bolletta.Importo)</div>
+        @if (Bolletta.ImportoStimato)
+        {
+            <span class="etichetta-stato stato-stima" title="Importo previsto dalla bolletta fissa: controllalo sulla bolletta vera">importo stimato</span>
+        }
+    </div>
+
+    <div class="azioni">
+        @if (Bolletta.Pagata)
+        {
+            <button class="btn btn-outline-secondary" @onclick="() => OnApri.InvokeAsync(Bolletta)">
+                @(Bolletta.ImportoStimato ? "✏️ Correggi" : "Apri")
+            </button>
+        }
+        else
+        {
+            <button class="btn btn-pagato btn-lg" @onclick="() => OnPaga.InvokeAsync(Bolletta)">
+                ✔ Ho pagato
+            </button>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public Bolletta Bolletta { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public DateOnly Oggi { get; set; }
+
+    [Parameter]
+    public EventCallback<Bolletta> OnPaga { get; set; }
+
+    [Parameter]
+    public EventCallback<Bolletta> OnApri { get; set; }
+
+    private string Classe =>
+        Bolletta.Pagata ? "pagata"
+        : Bolletta.Scadenza < Oggi ? "scaduta"
+        : "dapagare";
+}

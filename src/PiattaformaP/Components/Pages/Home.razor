@@ -1,0 +1,158 @@
+﻿@page "/"
+@inject BolletteService Bollette
+@inject TimeProvider Tempo
+@inject BackupService Backup
+
+<PageTitle>Le bollette</PageTitle>
+
+<div class="benvenuto">
+    <div>
+        <h1 class="mb-1">@Saluto(Tempo.GetLocalNow().Hour)!</h1>
+        <div class="testo-secondario fs-5">Oggi è @DataLunga(oggi, oggi.AddYears(1))</div>
+    </div>
+    <button class="btn btn-primary btn-lg" @onclick="() => dialogoNuova = true">
+        ➕ Aggiungi una bolletta
+    </button>
+</div>
+
+@if (daPagare is null || pagate is null)
+{
+    <p class="testo-secondario">Caricamento…</p>
+}
+else
+{
+    @if (promemoriaCopia is not null)
+    {
+        <div class="promemoria">
+            <span class="fs-3">💾</span>
+            <div class="flex-grow-1">
+                <strong>@promemoriaCopia</strong>
+                <div>Così, se il computer si rompe, le bollette non si perdono.</div>
+            </div>
+            <a class="btn btn-outline-primary" href="impostazioni">Fai la copia</a>
+        </div>
+    }
+
+    <div class="riassunto">
+        <div class="riquadro @(scadute.Count > 0 ? "bordo-rosso" : "")">
+            <div class="etichetta">Scadute</div>
+            <div class="numero-grande @(scadute.Count > 0 ? "text-danger" : "")">@scadute.Count</div>
+            <div class="testo-secondario">@(scadute.Count > 0 ? Euro(scadute.Sum(b => b.Importo)) : "nessuna 👍")</div>
+        </div>
+        <div class="riquadro">
+            <div class="etichetta">Da pagare</div>
+            <div class="numero-grande">@prossime.Count</div>
+            <div class="testo-secondario">@Euro(prossime.Sum(b => b.Importo))</div>
+        </div>
+        <div class="riquadro">
+            <div class="etichetta">Pagate questo mese</div>
+            <div class="numero-grande text-success">@pagateQuestoMese.Count</div>
+            <div class="testo-secondario">@Euro(pagateQuestoMese.Sum(b => b.Importo))</div>
+        </div>
+    </div>
+
+    @if (scadute.Count > 0)
+    {
+        <section class="sezione">
+            <div class="sezione-titolo">
+                <span class="pallino pallino-rosso"></span>
+                <h2>Scadute: da pagare subito</h2>
+            </div>
+            @foreach (var b in scadute)
+            {
+                <CardBolletta @key="b.Id" Bolletta="b" Oggi="oggi" OnPaga="ApriPagamento" OnApri="ApriBolletta" />
+            }
+        </section>
+    }
+
+    <section class="sezione">
+        <div class="sezione-titolo">
+            <span class="pallino pallino-giallo"></span>
+            <h2>Da pagare</h2>
+        </div>
+        @if (prossime.Count == 0)
+        {
+            <div class="vuoto-piccolo">🎉 Nessuna bolletta da pagare. Quando ne arriva una, premi <strong>Aggiungi una bolletta</strong>.</div>
+        }
+        @foreach (var b in prossime)
+        {
+            <CardBolletta @key="b.Id" Bolletta="b" Oggi="oggi" OnPaga="ApriPagamento" OnApri="ApriBolletta" />
+        }
+    </section>
+
+    <section class="sezione">
+        <div class="sezione-titolo">
+            <span class="pallino pallino-verde"></span>
+            <h2>Pagate di recente</h2>
+        </div>
+        @if (pagate.Count == 0)
+        {
+            <div class="vuoto-piccolo">Nessuna bolletta pagata negli ultimi 30 giorni.</div>
+        }
+        @foreach (var b in pagate)
+        {
+            <CardBolletta @key="b.Id" Bolletta="b" Oggi="oggi" OnApri="ApriBolletta" />
+        }
+    </section>
+}
+
+@if (daPagareOra is not null)
+{
+    <DialogoPagamento Bolletta="daPagareOra" OnChiuso="ChiusoDialogoAsync" />
+}
+
+@if (dialogoNuova || bollettaAperta is not null)
+{
+    <DialogoBolletta Id="bollettaAperta" OnChiuso="ChiusoDialogoAsync" />
+}
+
+@code {
+    private DateOnly oggi;
+    private List<Bolletta>? daPagare;
+    private List<Bolletta>? pagate;
+    private List<Bolletta> scadute = [];
+    private List<Bolletta> prossime = [];
+    private List<Bolletta> pagateQuestoMese = [];
+
+    private string? promemoriaCopia;
+
+    private Bolletta? daPagareOra;
+    private int? bollettaAperta;
+    private bool dialogoNuova;
+
+    protected override async Task OnInitializedAsync() => await CaricaAsync();
+
+    private async Task CaricaAsync()
+    {
+        oggi = Tempo.Oggi();
+        daPagare = await Bollette.DaPagareAsync();
+        pagate = await Bollette.PagateDiRecenteAsync(30);
+
+        scadute = daPagare.Where(b => b.Scadenza < oggi).ToList();
+        prossime = daPagare.Where(b => b.Scadenza >= oggi).ToList();
+        // Il promemoria compare solo quando c'è qualcosa da proteggere.
+        var giorni = Backup.GiorniDallUltimaCopiaEsterna();
+        promemoriaCopia = daPagare.Count + pagate.Count == 0 ? null
+            : giorni is null ? "Non hai ancora fatto una copia delle bollette su chiavetta."
+            : giorni >= BackupService.GiorniPromemoria ? $"Sono passati {giorni} giorni dall'ultima copia su chiavetta."
+            : null;
+
+        pagateQuestoMese = pagate
+            .Where(b => b.DataPagamento!.Value.Year == oggi.Year && b.DataPagamento.Value.Month == oggi.Month)
+            .ToList();
+    }
+
+    private void ApriPagamento(Bolletta bolletta) => daPagareOra = bolletta;
+
+    private void ApriBolletta(Bolletta bolletta) => bollettaAperta = bolletta.Id;
+
+    private async Task ChiusoDialogoAsync(bool modificato)
+    {
+        daPagareOra = null;
+        bollettaAperta = null;
+        dialogoNuova = false;
+
+        if (modificato)
+            await CaricaAsync();
+    }
+}

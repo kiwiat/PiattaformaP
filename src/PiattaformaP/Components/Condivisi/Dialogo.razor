@@ -1,0 +1,45 @@
+@* Finestra in primo piano, senza JavaScript di Bootstrap. *@
+
+<div class="velo" @onclick="ChiudiDaFuori">
+    <div class="dialogo @(Largo ? "dialogo-largo" : "")" @onclick:stopPropagation="true" role="dialog" aria-modal="true">
+        <div class="dialogo-testa">
+            <h2>@Titolo</h2>
+            <button type="button" class="chiudi" title="Chiudi" @onclick="OnChiudi">✕</button>
+        </div>
+
+        <div class="dialogo-corpo">
+            @ChildContent
+        </div>
+
+        @if (Piede is not null)
+        {
+            <div class="dialogo-piede">
+                @Piede
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Titolo { get; set; } = string.Empty;
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public RenderFragment? Piede { get; set; }
+
+    [Parameter]
+    public EventCallback OnChiudi { get; set; }
+
+    [Parameter]
+    public bool Largo { get; set; }
+
+    /// <summary>
+    /// Un clic fuori dalla finestra non la chiude: si perderebbe quello che si sta scrivendo.
+    /// </summary>
+    private void ChiudiDaFuori()
+    {
+    }
+}

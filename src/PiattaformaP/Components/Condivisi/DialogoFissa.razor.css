@@ -1,0 +1,34 @@
+.frequenze {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: .5rem;
+}
+
+.opzione {
+    padding: .65rem .5rem;
+    border: 2px solid var(--bordo);
+    border-radius: 12px;
+    background: var(--superficie);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.opzione.scelta {
+    border-color: var(--primario);
+    background: var(--primario-chiaro);
+    box-shadow: 0 0 0 2px var(--primario);
+}
+
+.opzione:disabled {
+    cursor: default;
+}
+
+.opzione:disabled:not(.scelta) {
+    opacity: .45;
+}
+
+.domiciliata {
+    background: var(--sfondo);
+    border-radius: 12px;
+    padding: .9rem 1.1rem;
+}

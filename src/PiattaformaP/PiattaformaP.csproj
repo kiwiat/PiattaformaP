@@ -1,0 +1,97 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+
+    <!-- L'exe si chiama Bollette.exe; il codice resta nel namespace PiattaformaP. -->
+    <AssemblyName>Bollette</AssemblyName>
+    <RootNamespace>PiattaformaP</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>Bollette</Product>
+
+    <!--
+      Resta "Exe": con WinExe l'SDK non pubblica blazor.web.js (il target che lo aggiunge
+      controlla OutputType == 'Exe'). La finestra nera della console si toglie più sotto.
+    -->
+    <OutputType>Exe</OutputType>
+    <ApplicationIcon>Risorse\bollette.ico</ApplicationIcon>
+
+    <!-- Euro e date italiane: serve la globalizzazione completa. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+
+    <!-- L'app gira in locale: comprimere CSS e JS non serve e complica il file unico. -->
+    <CompressionEnabled>false</CompressionEnabled>
+  </PropertyGroup>
+
+  <!--
+    Pubblicazione per il PC di papà: un solo exe con dentro .NET, l'app e i file del sito.
+    Si usa con scripts/pubblica-windows.sh (vedi README).
+  -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.12">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.12" />
+  </ItemGroup>
+
+  <!--
+    Su Windows niente finestra nera della console: l'exe viene marcato come applicazione grafica,
+    come farebbe OutputType=WinExe, ma solo per l'apphost (vedi il commento su OutputType).
+  -->
+  <Target Name="NascondiConsoleSuWindows" AfterTargets="_GetAppHostCreationConfiguration"
+          Condition="$(RuntimeIdentifier.StartsWith('win'))">
+    <PropertyGroup>
+      <_UseWindowsGraphicalUserInterface>true</_UseWindowsGraphicalUserInterface>
+    </PropertyGroup>
+  </Target>
+
+  <!--
+    Il Web SDK lascia fuori dal file unico wwwroot, appsettings e i manifest degli asset statici
+    (ExcludeFromSingleFile). Per avere davvero un solo exe li rimettiamo dentro:
+    con IncludeAllContentForSelfExtract vengono estratti al primo avvio.
+  -->
+  <Target Name="IncludiTuttoNellExe" BeforeTargets="_ComputeFilesToBundle"
+          DependsOnTargets="_SplitPublishStaticWebAssetsByCopyOptions;GenerateStaticWebAssetsPublishManifest"
+          Condition="'$(PublishSingleFile)' == 'true'">
+    <ItemGroup>
+      <ResolvedFileToPublish Condition="'%(Extension)' != '.pdb'">
+        <ExcludeFromSingleFile>false</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+
+      <!-- I file di wwwroot e il manifest degli endpoint vengono copiati da target a parte: si aggiungono qui. -->
+      <ResolvedFileToPublish Include="@(_PublishStaticWebAssetsTargetPath)">
+        <RelativePath>%(_PublishStaticWebAssetsTargetPath.TargetPath)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>false</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+      <ResolvedFileToPublish Include="$(StaticWebAssetEndpointsPublishManifestPath)" Condition="Exists('$(StaticWebAssetEndpointsPublishManifestPath)')">
+        <RelativePath>$(TargetName).staticwebassets.endpoints.json</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>false</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+
+  <!-- Le impostazioni di sviluppo (dati di prova, niente finestra) non vanno sul PC di papà. -->
+  <ItemGroup>
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PiattaformaP.Tests" />
+  </ItemGroup>
+
+</Project>

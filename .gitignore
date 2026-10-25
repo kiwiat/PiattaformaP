@@ -1,0 +1,12 @@
+bin/
+obj/
+publish/
+.idea/
+*.DotSettings.user
+.vs/
+[Tt]est[Rr]esults/
+
+# Dati locali: database di sviluppo e quelli creati provando l'exe
+src/PiattaformaP/dati-sviluppo/
+dati/
+.claude/

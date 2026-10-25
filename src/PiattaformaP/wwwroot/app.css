@@ -1,0 +1,338 @@
+/*
+   Stile pensato per chi non è pratico di computer:
+   caratteri grandi, pulsanti grandi, colori che dicono subito lo stato.
+*/
+
+:root {
+    --primario: #0F766E;
+    --primario-scuro: #115E59;
+    --primario-chiaro: #CCFBF1;
+
+    --sfondo: #EEF2F5;
+    --superficie: #FFFFFF;
+    --bordo: #D5DCE3;
+
+    --testo: #1F2937;
+    --testo-secondario: #5B6B7F;
+
+    --rosso: #DC2626;
+    --rosso-chiaro: #FEE2E2;
+    --giallo: #B45309;
+    --giallo-chiaro: #FEF3C7;
+    --verde: #15803D;
+    --verde-chiaro: #DCFCE7;
+
+    --raggio: 14px;
+
+    --bs-body-font-size: 1.125rem;
+    --bs-primary: var(--primario);
+    --bs-primary-rgb: 15, 118, 110;
+    --bs-link-color: var(--primario);
+    --bs-link-color-rgb: 15, 118, 110;
+    --bs-link-hover-color: var(--primario-scuro);
+}
+
+html {
+    font-size: 17px;
+}
+
+body {
+    background: var(--sfondo);
+    color: var(--testo);
+    font-family: "Segoe UI", Inter, Helvetica, Arial, sans-serif;
+}
+
+h1:focus {
+    outline: none;
+}
+
+h1 {
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+h2 {
+    font-size: 1.45rem;
+    font-weight: 700;
+}
+
+.contenitore {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+}
+
+.testo-secondario {
+    color: var(--testo-secondario);
+}
+
+/* ===== Pulsanti ===== */
+
+.btn {
+    font-weight: 600;
+    border-radius: 10px;
+    padding: .55rem 1.1rem;
+    font-size: 1.05rem;
+}
+
+.btn-lg {
+    padding: .8rem 1.5rem;
+    font-size: 1.2rem;
+    border-radius: 12px;
+}
+
+.btn-sm {
+    font-size: .95rem;
+    padding: .35rem .75rem;
+}
+
+.btn-primary {
+    background: var(--primario);
+    border-color: var(--primario);
+}
+
+.btn-primary:hover, .btn-primary:focus, .btn-primary:active {
+    background: var(--primario-scuro) !important;
+    border-color: var(--primario-scuro) !important;
+}
+
+.btn-outline-primary {
+    color: var(--primario);
+    border-color: var(--primario);
+}
+
+.btn-outline-primary:hover {
+    background: var(--primario);
+    border-color: var(--primario);
+}
+
+.btn-pagato {
+    background: var(--verde);
+    border-color: var(--verde);
+    color: #fff;
+    white-space: nowrap;
+}
+
+.btn-pagato:hover, .btn-pagato:focus {
+    background: #166534;
+    border-color: #166534;
+    color: #fff;
+}
+
+.btn:focus-visible, .form-control:focus, .form-select:focus, .form-check-input:focus {
+    box-shadow: 0 0 0 .25rem rgba(15, 118, 110, .3);
+    border-color: var(--primario);
+}
+
+/* ===== Moduli ===== */
+
+.form-label {
+    font-weight: 600;
+    margin-bottom: .35rem;
+}
+
+.form-control, .form-select {
+    font-size: 1.1rem;
+    padding: .6rem .8rem;
+    border-radius: 10px;
+}
+
+.form-control-lg {
+    font-size: 1.4rem;
+    font-weight: 600;
+}
+
+.form-text {
+    font-size: .95rem;
+}
+
+.form-check-input {
+    width: 1.3em;
+    height: 1.3em;
+}
+
+.form-switch .form-check-input {
+    width: 2.6em;
+}
+
+.form-check-input:checked {
+    background-color: var(--primario);
+    border-color: var(--primario);
+}
+
+/* ===== Card ===== */
+
+.riquadro {
+    background: var(--superficie);
+    border-radius: var(--raggio);
+    border: 1px solid var(--bordo);
+    padding: 1.25rem 1.4rem;
+}
+
+.numero-grande {
+    font-size: 1.9rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.etichetta {
+    color: var(--testo-secondario);
+    font-weight: 600;
+    font-size: .95rem;
+}
+
+/* ===== Sezioni della Home ===== */
+
+.sezione {
+    margin-bottom: 2rem;
+}
+
+.sezione-titolo {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin-bottom: .9rem;
+}
+
+.sezione-titolo h2 {
+    margin: 0;
+}
+
+.pallino {
+    width: .9rem;
+    height: .9rem;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.pallino-rosso { background: var(--rosso); }
+.pallino-giallo { background: #F59E0B; }
+.pallino-verde { background: #22C55E; }
+
+/* ===== Badge ===== */
+
+.etichetta-stato {
+    display: inline-block;
+    border-radius: 999px;
+    padding: .2rem .7rem;
+    font-size: .9rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.stato-scaduta { background: var(--rosso-chiaro); color: var(--rosso); }
+.stato-dapagare { background: var(--giallo-chiaro); color: var(--giallo); }
+.stato-pagata { background: var(--verde-chiaro); color: var(--verde); }
+.stato-stima { background: #E0E7FF; color: #4338CA; }
+
+/* ===== Stato vuoto ===== */
+
+.vuoto {
+    text-align: center;
+    padding: 2.5rem 1rem;
+    color: var(--testo-secondario);
+}
+
+.vuoto-icona {
+    font-size: 3rem;
+    line-height: 1;
+    margin-bottom: .6rem;
+}
+
+.vuoto-piccolo {
+    background: var(--superficie);
+    border: 1px dashed var(--bordo);
+    border-radius: var(--raggio);
+    padding: 1.1rem 1.4rem;
+    color: var(--testo-secondario);
+    font-size: 1.05rem;
+}
+
+/* ===== Messaggi ===== */
+
+.avviso-errore {
+    background: var(--rosso-chiaro);
+    color: #991B1B;
+    border-radius: 10px;
+    padding: .8rem 1rem;
+    font-weight: 600;
+}
+
+.avviso-ok {
+    background: var(--verde-chiaro);
+    color: #166534;
+    border-radius: 10px;
+    padding: .8rem 1rem;
+    font-weight: 600;
+}
+
+/* ===== Tabella ===== */
+
+.tabella {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: var(--superficie);
+    border: 1px solid var(--bordo);
+    border-radius: var(--raggio);
+    overflow: hidden;
+}
+
+.tabella th {
+    background: #F6F8FA;
+    color: var(--testo-secondario);
+    font-size: .9rem;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    padding: .75rem 1rem;
+    border-bottom: 1px solid var(--bordo);
+}
+
+.tabella td {
+    padding: .8rem 1rem;
+    border-bottom: 1px solid #EDF1F4;
+    vertical-align: middle;
+}
+
+.tabella tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.tabella tbody tr.cliccabile {
+    cursor: pointer;
+}
+
+.tabella tbody tr.cliccabile:hover td {
+    background: #F7FAFB;
+}
+
+.tabella tfoot td {
+    background: #F6F8FA;
+    font-weight: 700;
+    border-top: 1px solid var(--bordo);
+}
+
+.importo {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-align: right;
+}
+
+/* ===== Riconnessione ===== */
+
+#components-reconnect-modal p {
+    font-size: 1.1rem;
+}
+
+.blazor-error-boundary {
+    background: var(--rosso-chiaro);
+    color: #991B1B;
+    padding: 1rem 1.25rem;
+    border-radius: 10px;
+}
+
+.blazor-error-boundary::after {
+    content: "Si è verificato un errore in questa parte della pagina.";
+}

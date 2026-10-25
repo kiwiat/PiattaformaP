@@ -1,0 +1,92 @@
+# PiattaformaP — Le bollette di papà
+
+App per tenere traccia di bollette e bollettini: cosa c'è da pagare, cosa è scaduto, quanto si è speso.
+Gira su un solo PC Windows, senza login e senza installare niente: è un solo `Bollette.exe`.
+
+Ispirata a Fatture, Movimenti e Ricorrenze di LifeCore, ma ridotta all'essenziale e pensata
+per chi non è pratico di computer: caratteri grandi, pochi pulsanti, colori che dicono lo stato.
+
+- **Guida per installarla sul PC di papà:** [docs/Installazione.md](docs/Installazione.md) (anche in [PDF](docs/Installazione.pdf))
+
+## Cosa fa
+
+| Pagina | Contenuto |
+|--------|-----------|
+| **Home** | Scadute (rosso), da pagare (giallo), pagate di recente (verde); pulsante "Ho pagato" |
+| **Tutte le bollette** | Archivio con filtri per anno, tipo, stato e ricerca; esportazione CSV per Excel |
+| **Bollette fisse** | Bollette che si ripetono (ogni 1, 2, 3, 4, 6 o 12 mesi, rate); creano la bolletta 30 giorni prima della scadenza |
+| **Quanto ho speso** | Totale dell'anno, confronto con l'anno prima, mese per mese, per tipo di bolletta |
+| **Impostazioni** | Copia su chiavetta, copia automatica nel cloud (Google Drive / OneDrive), backup e ripristino, tipi di bolletta |
+
+## Tecnologia
+
+- .NET 10, Blazor Server (interactive server), Bootstrap senza JavaScript
+- EF Core + SQLite: il database è il file `dati/bollette.db`; gli importi sono salvati in centesimi
+- Pubblicato come **singolo exe self-contained** (`PublishSingleFile` + `IncludeAllContentForSelfExtract`):
+  al primo avvio i file vengono estratti in `%USERPROFILE%\.net\Bollette\…`
+- All'avvio: backup giornaliero → migration → apertura di Edge in modalità `--app`
+- Una sola istanza (mutex): un secondo doppio clic riapre solo la finestra
+- Si spegne da sola circa 3 minuti dopo la chiusura dell'ultima finestra
+
+```
+src/PiattaformaP/
+├── Dominio/        Bolletta, BollettaFissa, Categoria, Allegato, MetodoPagamento
+├── Dati/           AppDbContext, migration, categorie iniziali, dati di prova (solo sviluppo)
+├── Servizi/        logica: bollette, fisse, generatore, allegati, riepilogo, backup, impostazioni
+├── Desktop/        avvio come app: finestra Edge, chiusura automatica, log su file
+└── Components/     pagine e componenti Blazor
+tests/PiattaformaP.Tests/   test xUnit su SQLite vero
+```
+
+## Provarla su Linux
+
+### In sviluppo (con i dati di prova)
+
+```bash
+dotnet run --project src/PiattaformaP --launch-profile http
+```
+
+Apri <http://localhost:5017>. Al primo avvio il database `src/PiattaformaP/dati-sviluppo/` viene riempito
+con due anni di bollette finte (`Dati:Prova` in `appsettings.Development.json`).
+Per ripartire da zero cancella la cartella `dati-sviluppo`. Da Rider basta il profilo **http**.
+
+### Come la vedrà papà (exe finale)
+
+```bash
+scripts/pubblica.sh linux-x64
+mkdir -p /tmp/prova-bollette && cp publish/Bollette-linux-x64/Bollette /tmp/prova-bollette/
+cd /tmp/prova-bollette && ASPNETCORE_ENVIRONMENT=Production ./Bollette
+```
+
+Si apre il browser predefinito su <http://127.0.0.1:5180> e i dati finiscono in `/tmp/prova-bollette/dati`.
+`ASPNETCORE_ENVIRONMENT=Production` serve se nel tuo profilo shell è impostato `Development`.
+
+### Test
+
+```bash
+dotnet test
+```
+
+## Pubblicare per Windows
+
+```bash
+scripts/pubblica.sh            # Windows 64 bit -> publish/Bollette-win-x64/
+scripts/pubblica.sh win-x86    # Windows 32 bit
+```
+
+Note sul csproj, perché il file unico funzioni davvero:
+
+- `OutputType` resta `Exe`: con `WinExe` l'SDK non pubblica `blazor.web.js`.
+  La console su Windows viene nascosta dal target `NascondiConsoleSuWindows`.
+- Il target `IncludiTuttoNellExe` mette dentro l'exe anche `wwwroot`, `appsettings.json`
+  e il manifest degli asset statici, che il Web SDK lascerebbe fuori.
+- `CompressionEnabled=false`: le varianti `.br` non finivano nel bundle e il browser riceveva file vuoti.
+
+## Aggiungere una migration
+
+```bash
+dotnet tool restore
+dotnet ef migrations add NomeMigration -p src/PiattaformaP -o Dati/Migrations
+```
+
+Le migration si applicano da sole all'avvio, dopo il backup giornaliero.

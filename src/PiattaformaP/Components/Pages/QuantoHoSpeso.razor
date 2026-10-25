@@ -1,0 +1,150 @@
+@page "/riepilogo"
+@inject RiepilogoService RiepilogoSrv
+@inject TimeProvider Tempo
+
+<PageTitle>Quanto ho speso</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <h1 class="mb-0">Quanto ho speso</h1>
+    <div class="scelta-anno">
+        <button class="btn btn-outline-secondary" title="Anno prima" @onclick="() => CambiaAnnoAsync(-1)">◀</button>
+        <span class="anno">@anno</span>
+        <button class="btn btn-outline-secondary" title="Anno dopo" @onclick="() => CambiaAnnoAsync(1)" disabled="@(anno >= oggi.Year)">▶</button>
+    </div>
+</div>
+
+@if (riepilogo is null)
+{
+    <p class="testo-secondario">Caricamento…</p>
+}
+else
+{
+    var annoInCorso = anno == oggi.Year;
+    var confronto = annoInCorso ? riepilogo.TotaleAnnoPrimaStessoPeriodo : riepilogo.TotaleAnnoPrima;
+    var differenza = riepilogo.Totale - confronto;
+
+    <div class="riassunto">
+        <div class="riquadro">
+            <div class="etichetta">@(annoInCorso ? "Pagato finora nel" : "Pagato nel") @anno</div>
+            <div class="numero-grande">@Euro(riepilogo.Totale)</div>
+            @if (confronto > 0)
+            {
+                <div class="@(differenza > 0 ? "text-danger" : "text-success") fw-semibold">
+                    @(differenza > 0 ? "▲" : "▼") @Euro(Math.Abs(differenza))
+                    <span class="testo-secondario fw-normal">
+                        rispetto al @(anno - 1)@(annoInCorso ? " nello stesso periodo" : "")
+                    </span>
+                </div>
+            }
+        </div>
+        <div class="riquadro">
+            <div class="etichetta">In media al mese</div>
+            <div class="numero-grande">@Euro(riepilogo.MediaMensile(oggi))</div>
+            @if (annoInCorso)
+            {
+                <div class="testo-secondario">da gennaio a @NomeMese(oggi.Month).ToLower()</div>
+            }
+        </div>
+        @if (riepilogo.CostoAnnuoFisse > 0)
+        {
+            <div class="riquadro">
+                <div class="etichetta">Bollette fisse all'anno</div>
+                <div class="numero-grande">@EuroTondo(riepilogo.CostoAnnuoFisse)</div>
+                <div class="testo-secondario">stima dalle bollette fisse</div>
+            </div>
+        }
+    </div>
+
+    @if (riepilogo.Totale == 0 && riepilogo.TotaleAnnoPrima == 0)
+    {
+        <div class="vuoto">
+            <div class="vuoto-icona">📊</div>
+            <p class="fs-5">Nessuna bolletta pagata nel @anno.</p>
+        </div>
+    }
+    else
+    {
+        <div class="riquadro mb-4">
+            <h2 class="mb-3">Mese per mese</h2>
+            @{
+                var massimo = Math.Max(riepilogo.PerMese.Max(), 1);
+            }
+            <div class="mesi">
+                @for (var m = 1; m <= 12; m++)
+                {
+                    var valore = riepilogo.PerMese[m - 1];
+                    var futuro = annoInCorso && m > oggi.Month;
+                    <div class="mese @(futuro ? "futuro" : "") @(annoInCorso && m == oggi.Month ? "corrente" : "")"
+                         title="@NomeMese(m): @Euro(valore)">
+                        <div class="valore">@(valore > 0 ? EuroTondo(valore) : "")</div>
+                        <div class="colonna">
+                            <div class="barra" style="height: @Percentuale(valore, massimo)%"></div>
+                        </div>
+                        <div class="nome-mese">@MeseBreve(m)</div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="riquadro">
+            <h2 class="mb-3">Per tipo di bolletta</h2>
+            @{
+                var massimoCategoria = Math.Max(riepilogo.PerCategoria.Select(c => Math.Max(c.Totale, c.TotaleAnnoPrima)).DefaultIfEmpty(1).Max(), 1);
+            }
+            @foreach (var c in riepilogo.PerCategoria)
+            {
+                <div class="categoria" style="--colore: @c.Categoria.Colore">
+                    <div class="categoria-nome">
+                        <span class="fs-4">@c.Categoria.Icona</span>
+                        <span class="fw-semibold">@c.Categoria.Nome</span>
+                        <span class="testo-secondario small">@c.Numero @(c.Numero == 1 ? "bolletta" : "bollette")</span>
+                    </div>
+                    <div class="categoria-barre">
+                        <div class="barra-orizzontale" style="width: @Percentuale(c.Totale, massimoCategoria)%"></div>
+                        <div class="barra-orizzontale anno-prima" style="width: @Percentuale(c.TotaleAnnoPrima, massimoCategoria)%"
+                             title="@(anno - 1): @Euro(c.TotaleAnnoPrima)"></div>
+                    </div>
+                    <div class="categoria-totale">
+                        <div class="fw-bold">@Euro(c.Totale)</div>
+                        @if (c.Variazione is { } variazione && !annoInCorso)
+                        {
+                            <div class="small @(variazione > 0 ? "text-danger" : "text-success")">
+                                @(variazione > 0 ? "+" : "")@variazione% sul @(anno - 1)
+                            </div>
+                        }
+                        else if (c.TotaleAnnoPrima > 0)
+                        {
+                            <div class="small testo-secondario">@(anno - 1): @Euro(c.TotaleAnnoPrima)</div>
+                        }
+                    </div>
+                </div>
+            }
+            <div class="legenda testo-secondario small mt-2">
+                <span><span class="campione"></span> @anno</span>
+                <span><span class="campione anno-prima"></span> @(anno - 1)</span>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private DateOnly oggi;
+    private int anno;
+    private Riepilogo? riepilogo;
+
+    protected override async Task OnInitializedAsync()
+    {
+        oggi = Tempo.Oggi();
+        anno = oggi.Year;
+        riepilogo = await RiepilogoSrv.CalcolaAsync(anno);
+    }
+
+    private async Task CambiaAnnoAsync(int delta)
+    {
+        anno += delta;
+        riepilogo = await RiepilogoSrv.CalcolaAsync(anno);
+    }
+
+    private static string Percentuale(decimal valore, decimal massimo) =>
+        (valore / massimo * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+}

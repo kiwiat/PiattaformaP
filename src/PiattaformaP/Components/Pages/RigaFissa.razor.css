@@ -1,0 +1,60 @@
+.riga {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: 1.1rem;
+    background: var(--superficie);
+    border: 1px solid var(--bordo);
+    border-left: 6px solid var(--colore);
+    border-radius: var(--raggio);
+    padding: 1rem 1.25rem;
+    margin-bottom: .7rem;
+    cursor: pointer;
+}
+
+.riga:hover {
+    box-shadow: 0 2px 10px rgba(15, 23, 42, .08);
+}
+
+.conclusa {
+    opacity: .65;
+}
+
+.icona {
+    font-size: 2rem;
+    width: 3.2rem;
+    height: 3.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--colore) 14%, white);
+}
+
+.titolo {
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.prossima {
+    text-align: right;
+}
+
+.importo-fisso {
+    font-size: 1.35rem;
+    font-weight: 700;
+    text-align: right;
+    min-width: 7.5rem;
+    white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+    .riga {
+        grid-template-columns: auto 1fr;
+    }
+
+    .prossima, .importo-fisso {
+        text-align: left;
+        grid-column: 2;
+    }
+}

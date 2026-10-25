@@ -1,0 +1,73 @@
+@* Scelta di uno o più file (PDF o foto), mostrati in elenco prima di salvarli.
+   I file vengono letti subito: scegliendone altri, quelli scelti prima non sarebbero più leggibili. *@
+
+<label class="scegli">
+    <InputFile OnChange="Scelti" multiple accept="@AllegatiService.TipiAccettati" />
+    <span>@(caricamento ? "Caricamento…" : "📎 Scegli il PDF o la foto…")</span>
+</label>
+
+@if (errore is not null)
+{
+    <div class="avviso-errore mt-2">@errore</div>
+}
+
+@if (File.Count > 0)
+{
+    <ul class="scelti">
+        @foreach (var file in File)
+        {
+            <li>
+                <span>@(file.ContentType.StartsWith("image/") ? "🖼️" : "📄") @file.Nome</span>
+                <span class="testo-secondario">@Dimensione(file.Dati.Length)</span>
+                <button type="button" class="btn btn-sm btn-link text-danger" @onclick="() => TogliAsync(file)">Togli</button>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter]
+    public List<FileScelto> File { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<List<FileScelto>> FileChanged { get; set; }
+
+    private string? errore;
+    private bool caricamento;
+
+    private async Task Scelti(InputFileChangeEventArgs e)
+    {
+        errore = null;
+        var nuovi = File.ToList();
+
+        caricamento = true;
+
+        foreach (var file in e.GetMultipleFiles(20))
+        {
+            if (file.Size > AllegatiService.DimensioneMassima)
+            {
+                errore = $"\"{file.Name}\" è troppo grande (massimo 25 MB).";
+                continue;
+            }
+
+            using var memoria = new MemoryStream();
+            await using (var flusso = file.OpenReadStream(AllegatiService.DimensioneMassima))
+            {
+                await flusso.CopyToAsync(memoria);
+            }
+
+            nuovi.Add(new FileScelto(file.Name, file.ContentType, memoria.ToArray()));
+        }
+
+        caricamento = false;
+
+        File = nuovi;
+        await FileChanged.InvokeAsync(nuovi);
+    }
+
+    private async Task TogliAsync(FileScelto file)
+    {
+        File = File.Where(f => f != file).ToList();
+        await FileChanged.InvokeAsync(File);
+    }
+}

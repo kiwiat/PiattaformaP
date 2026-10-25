@@ -1,0 +1,98 @@
+@page "/fisse"
+@inject BolletteFisseService Fisse
+@inject TimeProvider Tempo
+
+<PageTitle>Bollette fisse</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-2">
+    <h1 class="mb-0">Bollette fisse</h1>
+    <button class="btn btn-primary btn-lg" @onclick="() => { fissaAperta = null; dialogoAperto = true; }">
+        ➕ Aggiungi bolletta fissa
+    </button>
+</div>
+
+<p class="testo-secondario fs-5 mb-4">
+    Le bollette che arrivano sempre (luce, gas, TARI, rate…). Ognuna compare da sola in Home
+    @BollettaFissa.GiorniAnticipo giorni prima della scadenza.
+</p>
+
+@if (elenco is null)
+{
+    <p class="testo-secondario">Caricamento…</p>
+}
+else if (elenco.Count == 0)
+{
+    <div class="vuoto">
+        <div class="vuoto-icona">🔁</div>
+        <p class="fs-5">Non hai ancora bollette fisse.<br />Aggiungi la luce, il gas o la TARI e non dovrai più ricordarti le scadenze.</p>
+    </div>
+}
+else
+{
+    var attive = elenco.Where(x => x.Prossima is not null).ToList();
+    var concluse = elenco.Where(x => x.Prossima is null).ToList();
+    var costoAnnuo = attive.Select(x => x.Fissa)
+        .Where(f => f.Attiva && f.NumeroScadenze is null && f.DataFine is null)
+        .Sum(f => f.CostoAnnuo);
+
+    @if (costoAnnuo > 0)
+    {
+        <div class="riquadro mb-3 d-flex align-items-center gap-3">
+            <span class="fs-2">💶</span>
+            <div>
+                <div class="etichetta">Le bollette fisse costano all'anno circa</div>
+                <div class="numero-grande">@EuroTondo(costoAnnuo)</div>
+            </div>
+            <div class="ms-auto text-end testo-secondario">
+                circa @EuroTondo(costoAnnuo / 12) al mese
+            </div>
+        </div>
+    }
+
+    @foreach (var x in attive)
+    {
+        <RigaFissa @key="x.Fissa.Id" Fissa="x.Fissa" Prossima="x.Prossima" Oggi="oggi" OnApri="Apri" />
+    }
+
+    @if (concluse.Count > 0)
+    {
+        <h2 class="mt-4 mb-3 testo-secondario">Concluse</h2>
+        @foreach (var x in concluse)
+        {
+            <RigaFissa @key="x.Fissa.Id" Fissa="x.Fissa" Oggi="oggi" OnApri="Apri" />
+        }
+    }
+}
+
+@if (dialogoAperto)
+{
+    <DialogoFissa Fissa="fissaAperta" OnChiuso="ChiusoAsync" />
+}
+
+@code {
+    private DateOnly oggi;
+    private List<FissaConScadenza>? elenco;
+    private BollettaFissa? fissaAperta;
+    private bool dialogoAperto;
+
+    protected override async Task OnInitializedAsync()
+    {
+        oggi = Tempo.Oggi();
+        elenco = await Fisse.ElencoAsync();
+    }
+
+    private void Apri(BollettaFissa fissa)
+    {
+        fissaAperta = fissa;
+        dialogoAperto = true;
+    }
+
+    private async Task ChiusoAsync(bool modificato)
+    {
+        dialogoAperto = false;
+        fissaAperta = null;
+
+        if (modificato)
+            elenco = await Fisse.ElencoAsync();
+    }
+}

@@ -1,0 +1,263 @@
+@* Aggiunta e modifica di una bolletta, con i file allegati. *@
+@inject BolletteService Bollette
+@inject AllegatiService Allegati
+@inject CategorieService CategorieSrv
+@inject TimeProvider Tempo
+
+<Dialogo Titolo="@(Id is null ? "Nuova bolletta" : "Bolletta")" Largo="true" OnChiudi="() => OnChiuso.InvokeAsync(false)">
+    <ChildContent>
+        @if (bolletta is null)
+        {
+            <p class="testo-secondario">Caricamento…</p>
+        }
+        else if (confermaEliminazione)
+        {
+            <div class="text-center py-3">
+                <div class="vuoto-icona">🗑️</div>
+                <p class="fs-5">
+                    Vuoi davvero eliminare la bolletta <strong>@Titolo</strong>
+                    di <strong>@Euro(importo ?? bolletta.Importo)</strong>?
+                </p>
+                @if (allegati.Count > 0)
+                {
+                    <p class="testo-secondario">Verranno eliminati anche i @allegati.Count file allegati.</p>
+                }
+            </div>
+        }
+        else
+        {
+            @if (errore is not null)
+            {
+                <div class="avviso-errore mb-3">@errore</div>
+            }
+
+            <div class="mb-4">
+                <label class="form-label">Che bolletta è?</label>
+                <SceltaCategoria Categorie="categorie" @bind-Valore="bolletta.CategoriaId" />
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="fornitore">Chi la manda <span class="testo-secondario fw-normal">(facoltativo)</span></label>
+                    <InputText id="fornitore" class="form-control" @bind-Value="bolletta.Fornitore" list="fornitori" placeholder="es. Enel, Comune, Amministratore" />
+                    <datalist id="fornitori">
+                        @foreach (var f in fornitori)
+                        {
+                            <option value="@f"></option>
+                        }
+                    </datalist>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="periodo">Periodo <span class="testo-secondario fw-normal">(facoltativo)</span></label>
+                    <InputText id="periodo" class="form-control" @bind-Value="bolletta.Periodo" placeholder="es. Settembre-Ottobre" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" for="importo">Importo</label>
+                    <div class="input-group">
+                        <InputNumber id="importo" class="form-control form-control-lg" @bind-Value="importo" step="0.01" min="0" />
+                        <span class="input-group-text fs-5">€</span>
+                    </div>
+                    @if (bolletta.ImportoStimato)
+                    {
+                        <div class="form-text text-primary fw-semibold">
+                            È l'importo previsto: salvando lo consideri controllato.
+                        </div>
+                    }
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="scadenza">Scadenza</label>
+                    <InputDate id="scadenza" class="form-control form-control-lg" @bind-Value="bolletta.Scadenza" />
+                </div>
+
+                <div class="col-12">
+                    <div class="stato">
+                        <button type="button" class="opzione @(!pagata ? "scelta-gialla" : "")" @onclick="() => ImpostaPagata(false)">
+                            🟡 Da pagare
+                        </button>
+                        <button type="button" class="opzione @(pagata ? "scelta-verde" : "")" @onclick="() => ImpostaPagata(true)">
+                            🟢 Già pagata
+                        </button>
+                    </div>
+                </div>
+
+                @if (pagata)
+                {
+                    <div class="col-md-6">
+                        <label class="form-label" for="pagata-il">Pagata il</label>
+                        <InputDate id="pagata-il" class="form-control" @bind-Value="dataPagamento" max="@oggi.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Come</label>
+                        <SceltaMetodo @bind-Valore="bolletta.Metodo" />
+                    </div>
+                }
+
+                <div class="col-12">
+                    <label class="form-label" for="note">Note <span class="testo-secondario fw-normal">(facoltative)</span></label>
+                    <InputTextArea id="note" class="form-control" rows="2" @bind-Value="bolletta.Note" />
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label">File allegati</label>
+
+                    @if (allegati.Count > 0)
+                    {
+                        <ul class="allegati">
+                            @foreach (var a in allegati)
+                            {
+                                <li>
+                                    <a href="allegati/@a.Id" target="_blank">@(a.IsImmagine ? "🖼️" : "📄") @a.NomeOriginale</a>
+                                    <span class="testo-secondario">@Dimensione(a.Dimensione)</span>
+                                    <button type="button" class="btn btn-sm btn-link text-danger" @onclick="() => EliminaAllegatoAsync(a)">Elimina</button>
+                                </li>
+                            }
+                        </ul>
+                    }
+
+                    <CaricaFile @bind-File="nuoviFile" />
+                </div>
+            </div>
+        }
+    </ChildContent>
+    <Piede>
+        @if (bolletta is not null && confermaEliminazione)
+        {
+            <button class="btn btn-outline-secondary btn-lg" @onclick="() => confermaEliminazione = false" disabled="@salvataggio">No, tienila</button>
+            <button class="btn btn-danger btn-lg" @onclick="EliminaAsync" disabled="@salvataggio">Sì, elimina</button>
+        }
+        else if (bolletta is not null)
+        {
+            @if (Id is not null)
+            {
+                <button class="btn btn-outline-danger me-auto" @onclick="() => confermaEliminazione = true" disabled="@salvataggio">🗑️ Elimina</button>
+            }
+            <button class="btn btn-outline-secondary btn-lg" @onclick="() => OnChiuso.InvokeAsync(false)" disabled="@salvataggio">Annulla</button>
+            <button class="btn btn-primary btn-lg" @onclick="SalvaAsync" disabled="@salvataggio">
+                @(salvataggio ? "Salvo…" : "💾 Salva")
+            </button>
+        }
+    </Piede>
+</Dialogo>
+
+@code {
+    /// <summary>
+    /// Bolletta da modificare; <see langword="null"/> per una nuova.
+    /// </summary>
+    [Parameter]
+    public int? Id { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> OnChiuso { get; set; }
+
+    private Bolletta? bolletta;
+    private List<Categoria> categorie = [];
+    private List<string> fornitori = [];
+    private List<Allegato> allegati = [];
+    private List<FileScelto> nuoviFile = [];
+    private DateOnly oggi;
+    private decimal? importo;
+    private bool pagata;
+    private bool eraPagata;
+    private DateOnly dataPagamento;
+    private string? errore;
+    private bool salvataggio;
+    private bool confermaEliminazione;
+
+    private string Titolo => bolletta is null
+        ? ""
+        : string.IsNullOrWhiteSpace(bolletta.Fornitore)
+            ? categorie.FirstOrDefault(c => c.Id == bolletta.CategoriaId)?.Nome ?? ""
+            : bolletta.Fornitore;
+
+    protected override async Task OnInitializedAsync()
+    {
+        oggi = Tempo.Oggi();
+        categorie = await CategorieSrv.ElencoAsync();
+        fornitori = await Bollette.FornitoriAsync();
+
+        if (Id is { } id)
+        {
+            bolletta = await Bollette.GetAsync(id);
+
+            if (bolletta is null)
+            {
+                await OnChiuso.InvokeAsync(true);
+                return;
+            }
+
+            allegati = bolletta.Allegati.ToList();
+            importo = bolletta.Importo;
+            pagata = eraPagata = bolletta.Pagata;
+            dataPagamento = bolletta.DataPagamento ?? oggi;
+        }
+        else
+        {
+            bolletta = new Bolletta { Scadenza = oggi.AddDays(15) };
+            dataPagamento = oggi;
+        }
+    }
+
+    private void ImpostaPagata(bool valore)
+    {
+        pagata = valore;
+
+        if (pagata && bolletta!.Metodo is null)
+            bolletta.Metodo = MetodoPagamento.BollettinoPostale;
+    }
+
+    private async Task SalvaAsync()
+    {
+        errore = null;
+
+        if (bolletta!.CategoriaId == 0)
+        {
+            errore = "Scegli che bolletta è (luce, gas…).";
+            return;
+        }
+
+        salvataggio = true;
+
+        try
+        {
+            bolletta.Importo = importo ?? 0;
+            bolletta.DataPagamento = pagata ? dataPagamento : null;
+
+            // Da pagare non ha un metodo, salvo la domiciliata mai pagata (la pagherà il generatore).
+            // Una pagata rimessa "da pagare" perde il metodo, così non viene ripagata da sola.
+            if (!pagata && (eraPagata || bolletta.Metodo != MetodoPagamento.Domiciliazione))
+                bolletta.Metodo = null;
+
+            if (Id is null)
+                bolletta = await Bollette.CreaAsync(bolletta);
+            else
+                await Bollette.ModificaAsync(bolletta);
+
+            foreach (var file in nuoviFile)
+                await Allegati.SalvaAsync(bolletta.Id, file);
+
+            await OnChiuso.InvokeAsync(true);
+        }
+        catch (ErroreValidazione ex)
+        {
+            errore = ex.Message;
+        }
+        finally
+        {
+            salvataggio = false;
+        }
+    }
+
+    private async Task EliminaAllegatoAsync(Allegato allegato)
+    {
+        await Allegati.EliminaAsync(allegato.Id);
+        allegati.Remove(allegato);
+    }
+
+    private async Task EliminaAsync()
+    {
+        salvataggio = true;
+        await Bollette.EliminaAsync(bolletta!.Id);
+        await OnChiuso.InvokeAsync(true);
+    }
+}

@@ -1,0 +1,239 @@
+@* Aggiunta e modifica di una bolletta fissa. *@
+@inject BolletteFisseService Fisse
+@inject CategorieService CategorieSrv
+@inject BolletteService Bollette
+@inject TimeProvider Tempo
+
+<Dialogo Titolo="@(Fissa is null ? "Nuova bolletta fissa" : "Bolletta fissa")" Largo="true" OnChiudi="() => OnChiuso.InvokeAsync(false)">
+    <ChildContent>
+        @if (confermaEliminazione)
+        {
+            <div class="text-center py-3">
+                <div class="vuoto-icona">🗑️</div>
+                <p class="fs-5">Vuoi davvero eliminare la bolletta fissa <strong>@Fissa!.Titolo</strong>?</p>
+                <p class="testo-secondario">
+                    Le bollette già pagate restano. Quelle ancora da pagare e mai modificate vengono eliminate.
+                </p>
+            </div>
+        }
+        else
+        {
+            @if (errore is not null)
+            {
+                <div class="avviso-errore mb-3">@errore</div>
+            }
+
+            <div class="mb-4">
+                <label class="form-label">Che bolletta è?</label>
+                <SceltaCategoria Categorie="categorie" @bind-Valore="dati.CategoriaId" />
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="fornitore-fisso">Chi la manda <span class="testo-secondario fw-normal">(facoltativo)</span></label>
+                    <InputText id="fornitore-fisso" class="form-control" @bind-Value="dati.Fornitore" list="fornitori-fissi" placeholder="es. Enel" />
+                    <datalist id="fornitori-fissi">
+                        @foreach (var f in fornitori)
+                        {
+                            <option value="@f"></option>
+                        }
+                    </datalist>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="importo-stimato">Quanto costa più o meno</label>
+                    <div class="input-group">
+                        <InputNumber id="importo-stimato" class="form-control form-control-lg" @bind-Value="importo" step="0.01" min="0" />
+                        <span class="input-group-text fs-5">€</span>
+                    </div>
+                    <div class="form-text">Lo correggerai su ogni bolletta quando arriva.</div>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label">Ogni quanto arriva</label>
+                    <div class="frequenze">
+                        @foreach (var f in Enum.GetValues<Frequenza>())
+                        {
+                            <button type="button" class="opzione @(f == dati.Frequenza ? "scelta" : "")"
+                                    disabled="@(Fissa is not null)" @onclick="() => dati.Frequenza = f">
+                                @(char.ToUpper(f.Descrizione()[0]) + f.Descrizione()[1..])
+                            </button>
+                        }
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" for="prima-scadenza">@(Fissa is null ? "Prossima scadenza" : "Prima scadenza")</label>
+                    <InputDate id="prima-scadenza" class="form-control form-control-lg" @bind-Value="dati.PrimaScadenza" disabled="@(Fissa is not null)" />
+                    @if (Fissa is not null)
+                    {
+                        <div class="form-text">Ogni quanto e prima scadenza non si cambiano: per cambiarle elimina e ricrea.</div>
+                    }
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" for="fine">Quando finisce</label>
+                    <select id="fine" class="form-select" @bind="fine">
+                        <option value="mai">Non finisce</option>
+                        <option value="rate">Dopo un numero di rate</option>
+                        <option value="data">In una data</option>
+                    </select>
+                    @if (fine == "rate")
+                    {
+                        <div class="input-group mt-2">
+                            <InputNumber class="form-control" @bind-Value="dati.NumeroScadenze" min="1" />
+                            <span class="input-group-text">rate in tutto</span>
+                        </div>
+                    }
+                    else if (fine == "data")
+                    {
+                        <InputDate class="form-control mt-2" @bind-Value="dati.DataFine" />
+                    }
+                </div>
+
+                <div class="col-12">
+                    <div class="domiciliata">
+                        <div class="form-check form-switch m-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="domiciliata" @bind="dati.Domiciliata" />
+                            <label class="form-check-label fw-semibold" for="domiciliata">🏦 La paga la banca (addebito in conto)</label>
+                        </div>
+                        <div class="form-text">
+                            Alla scadenza la bolletta viene segnata pagata da sola. Ricordati di controllare l'importo vero.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label" for="note-fissa">Note <span class="testo-secondario fw-normal">(facoltative)</span></label>
+                    <InputTextArea id="note-fissa" class="form-control" rows="2" @bind-Value="dati.Note" placeholder="es. codice cliente, numero contratto" />
+                </div>
+            </div>
+
+            <p class="testo-secondario mt-3 mb-0">
+                ℹ️ Ogni bolletta compare in Home @BollettaFissa.GiorniAnticipo giorni prima della scadenza.
+            </p>
+        }
+    </ChildContent>
+    <Piede>
+        @if (confermaEliminazione)
+        {
+            <button class="btn btn-outline-secondary btn-lg" @onclick="() => confermaEliminazione = false" disabled="@salvataggio">No, tienila</button>
+            <button class="btn btn-danger btn-lg" @onclick="EliminaAsync" disabled="@salvataggio">Sì, elimina</button>
+        }
+        else
+        {
+            @if (Fissa is not null)
+            {
+                <button class="btn btn-outline-danger me-auto" @onclick="() => confermaEliminazione = true" disabled="@salvataggio">🗑️ Elimina</button>
+            }
+            <button class="btn btn-outline-secondary btn-lg" @onclick="() => OnChiuso.InvokeAsync(false)" disabled="@salvataggio">Annulla</button>
+            <button class="btn btn-primary btn-lg" @onclick="SalvaAsync" disabled="@salvataggio">
+                @(salvataggio ? "Salvo…" : "💾 Salva")
+            </button>
+        }
+    </Piede>
+</Dialogo>
+
+@code {
+    /// <summary>
+    /// Bolletta fissa da modificare; <see langword="null"/> per una nuova.
+    /// </summary>
+    [Parameter]
+    public BollettaFissa? Fissa { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> OnChiuso { get; set; }
+
+    private BollettaFissa dati = new();
+    private List<Categoria> categorie = [];
+    private List<string> fornitori = [];
+    private decimal? importo;
+    private string fine = "mai";
+    private string? errore;
+    private bool salvataggio;
+    private bool confermaEliminazione;
+
+    protected override async Task OnInitializedAsync()
+    {
+        categorie = await CategorieSrv.ElencoAsync();
+        fornitori = await Bollette.FornitoriAsync();
+
+        if (Fissa is null)
+        {
+            dati = new BollettaFissa { PrimaScadenza = Tempo.Oggi().AddDays(20) };
+            return;
+        }
+
+        dati = new BollettaFissa
+        {
+            Id = Fissa.Id,
+            CategoriaId = Fissa.CategoriaId,
+            Fornitore = Fissa.Fornitore,
+            ImportoStimato = Fissa.ImportoStimato,
+            Frequenza = Fissa.Frequenza,
+            PrimaScadenza = Fissa.PrimaScadenza,
+            NumeroScadenze = Fissa.NumeroScadenze,
+            DataFine = Fissa.DataFine,
+            Domiciliata = Fissa.Domiciliata,
+            Note = Fissa.Note
+        };
+
+        importo = Fissa.ImportoStimato;
+        fine = Fissa.NumeroScadenze.HasValue ? "rate" : Fissa.DataFine.HasValue ? "data" : "mai";
+    }
+
+    private async Task SalvaAsync()
+    {
+        errore = null;
+
+        if (dati.CategoriaId == 0)
+        {
+            errore = "Scegli che bolletta è (luce, gas…).";
+            return;
+        }
+
+        dati.ImportoStimato = importo ?? 0;
+
+        if (fine != "rate")
+            dati.NumeroScadenze = null;
+        else if (dati.NumeroScadenze is null)
+        {
+            errore = "Scrivi quante rate sono in tutto.";
+            return;
+        }
+
+        if (fine != "data")
+            dati.DataFine = null;
+        else if (dati.DataFine is null)
+        {
+            errore = "Scegli la data di fine.";
+            return;
+        }
+
+        salvataggio = true;
+
+        try
+        {
+            if (Fissa is null)
+                await Fisse.CreaAsync(dati);
+            else
+                await Fisse.ModificaAsync(dati);
+
+            await OnChiuso.InvokeAsync(true);
+        }
+        catch (ErroreValidazione ex)
+        {
+            errore = ex.Message;
+        }
+        finally
+        {
+            salvataggio = false;
+        }
+    }
+
+    private async Task EliminaAsync()
+    {
+        salvataggio = true;
+        await Fisse.EliminaAsync(Fissa!.Id);
+        await OnChiuso.InvokeAsync(true);
+    }
+}

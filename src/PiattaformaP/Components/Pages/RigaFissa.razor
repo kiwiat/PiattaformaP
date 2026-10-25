@@ -1,0 +1,59 @@
+@* Una bolletta fissa nell'elenco. *@
+
+<div class="riga @(Prossima is null ? "conclusa" : "")" style="--colore: @(Fissa.Categoria?.Colore ?? "#64748B")" @onclick="() => OnApri.InvokeAsync(Fissa)">
+    <div class="icona">@Fissa.Categoria?.Icona</div>
+
+    <div class="dati">
+        <div class="titolo">@Fissa.Titolo</div>
+        <div class="testo-secondario">
+            @(char.ToUpper(Fissa.Frequenza.Descrizione()[0]) + Fissa.Frequenza.Descrizione()[1..])
+            @if (!string.IsNullOrWhiteSpace(Fissa.Fornitore))
+            {
+                <span> · @Fissa.Categoria?.Nome</span>
+            }
+            @if (Fissa.NumeroScadenze is { } rate)
+            {
+                <span> · rata @Math.Min(Fissa.OccorrenzeGenerate, rate) di @rate</span>
+            }
+            else if (Fissa.DataFine is { } fine)
+            {
+                <span> · fino al @Data(fine)</span>
+            }
+            @if (Fissa.Domiciliata)
+            {
+                <span> · 🏦 la paga la banca</span>
+            }
+        </div>
+    </div>
+
+    <div class="prossima">
+        @if (Prossima is { } prossima)
+        {
+            <div class="etichetta">Prossima scadenza</div>
+            <div class="fw-semibold">@DataLunga(prossima, Oggi)</div>
+        }
+        else
+        {
+            <span class="etichetta-stato stato-pagata">Conclusa</span>
+        }
+    </div>
+
+    <div class="importo-fisso">
+        @Euro(Fissa.ImportoStimato)
+        <div class="testo-secondario small fw-normal">circa</div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public BollettaFissa Fissa { get; set; } = null!;
+
+    [Parameter]
+    public DateOnly? Prossima { get; set; }
+
+    [Parameter, EditorRequired]
+    public DateOnly Oggi { get; set; }
+
+    [Parameter]
+    public EventCallback<BollettaFissa> OnApri { get; set; }
+}

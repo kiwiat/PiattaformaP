@@ -1,0 +1,166 @@
+# Installare "Le bollette" sul PC di papà
+
+Guida passo passo per installare l'app, metterla al sicuro e recuperarla se il PC si rompe.
+Serve circa mezz'ora, la prima volta.
+
+---
+
+## Cosa ti serve
+
+- una **chiavetta USB** (ne bastano 100 MB)
+- il PC di papà con **Windows 10 o 11 a 64 bit**
+- l'**account Google di papà** (va bene quello del telefono Android): serve per la copia automatica su Google Drive
+
+> **Controlla che Windows sia a 64 bit:** *Start → Impostazioni → Sistema → Informazioni su →
+> Tipo sistema* deve dire "Sistema operativo a 64 bit". Se dice 32 bit, al passo 1 usa
+> `scripts/pubblica.sh win-x86`.
+
+---
+
+## 1. Prepara la chiavetta (sul tuo PC)
+
+Dalla cartella del progetto:
+
+```bash
+scripts/pubblica.sh
+```
+
+Crea la cartella `publish/Bollette-win-x64/` con dentro:
+
+| File | Cos'è |
+|------|-------|
+| `Bollette.exe` | l'app completa (circa 50 MB, contiene già .NET: non va installato niente) |
+| `LEGGIMI.txt` | istruzioni brevi per papà |
+
+Copia **l'intera cartella** `Bollette-win-x64` sulla chiavetta.
+
+---
+
+## 2. Installa sul PC di papà
+
+1. Copia la cartella dalla chiavetta in **`C:\Bollette`**.
+   Non metterla in `C:\Programmi`: lì Windows non lascia scrivere i dati.
+2. Fai doppio clic su `Bollette.exe`.
+3. La prima volta Windows mostra **"Windows ha protetto il PC"**, perché l'exe non è firmato:
+   clicca **Ulteriori informazioni → Esegui comunque**. Succede solo la prima volta.
+   Se l'antivirus lo blocca, aggiungi `C:\Bollette` alle esclusioni.
+4. Si apre una finestra di Edge senza barra degli indirizzi: è l'app.
+   Al primo avvio viene creata la cartella `C:\Bollette\dati`.
+5. Crea il collegamento sul desktop: clic destro su `Bollette.exe` →
+   *Mostra altre opzioni → Invia a → Desktop (crea collegamento)*.
+   Rinominalo in **Bollette**. L'icona è un foglio con la spunta verde.
+
+### Come funziona dietro le quinte
+
+- `Bollette.exe` avvia un piccolo server, raggiungibile **solo da quel PC** (`127.0.0.1:5180`),
+  e apre Edge in modalità app.
+- Se papà fa doppio clic mentre è già aperta, si riapre la stessa finestra e non parte una seconda copia.
+- Quando papà chiude la finestra, l'app si spegne da sola dopo circa 3 minuti.
+  Non resta niente acceso in background.
+
+---
+
+## 3. Metti al sicuro i dati (importante!)
+
+Tutto sta in **`C:\Bollette\dati`**:
+
+```
+C:\Bollette\
+├── Bollette.exe
+└── dati\
+    ├── bollette.db        ← tutte le bollette (database SQLite)
+    ├── allegati\          ← PDF e foto delle bollette
+    ├── backup\            ← copie automatiche giornaliere (ultime 30)
+    ├── impostazioni.json
+    └── log.txt            ← da guardare se qualcosa non va
+```
+
+Le protezioni sono tre, dalla più automatica alla più manuale.
+
+### a) Backup giornaliero sul PC (automatico, già attivo)
+
+Ogni giorno, alla prima apertura, l'app salva una copia del database in `dati\backup`
+e tiene le ultime 30. Protegge dagli errori, per esempio una bolletta cancellata per sbaglio:
+da *Impostazioni → Backup sul computer → Ripristina* si torna a un giorno precedente.
+
+⚠️ **Non protegge dalla rottura del PC**, perché è sullo stesso disco.
+
+### b) Copia automatica nel cloud con Google Drive (da attivare: fallo subito)
+
+1. Sul PC di papà installa **Google Drive per desktop**
+   (da google.com/drive/download) ed entra con il suo account Google.
+   Compare una nuova unità in *Questo PC*, di solito **`G:`**, con dentro **`Il mio Drive`**.
+2. Nell'app vai in **Impostazioni** (l'ingranaggio in alto a destra) → **Copia automatica nel cloud**.
+3. Premi **Usa Google Drive**. Il percorso diventa `G:\Il mio Drive\Backup bollette`.
+   Poi premi **Salva e copia adesso**.
+4. Controlla dal telefono o da drive.google.com che in *Il mio Drive* sia comparsa
+   la cartella **Backup bollette** con dentro uno zip.
+
+Da quel momento, ogni giorno in cui papà apre l'app, viene creato uno zip con
+**database e allegati** (tiene gli ultimi 15). Google Drive lo carica da solo.
+Lo spazio è poco: pochi MB per zip, anche con molte foto. I 15 GB gratuiti bastano per anni.
+
+> **Alternative:** se un giorno papà avrà OneDrive, compare il pulsante **Usa OneDrive**.
+> Va bene anche un disco esterno sempre collegato: basta scrivere il percorso a mano.
+>
+> Google Drive per desktop resta acceso in background e consuma un po' di risorse.
+> Su un PC molto lento puoi impostare *Preferenze → Google Drive → Streaming dei file*,
+> la modalità più leggera, e disattivare il backup delle cartelle (Foto, Documenti…):
+> a noi serve solo l'unità G:.
+
+### c) Copia su chiavetta (manuale, ogni tanto)
+
+*Impostazioni → Copia di sicurezza su chiavetta*: si infila la chiavetta e si preme un pulsante.
+Se non c'è una copia fuori dal PC da più di 30 giorni, la Home lo ricorda con un riquadro giallo.
+Con la copia automatica attiva il promemoria non compare, perché conta come copia esterna.
+
+---
+
+## 4. Se il PC si rompe: recuperare tutto
+
+1. Prendi l'ultimo zip `bollette_completo_AAAA-MM-GG_….zip`, da Google Drive
+   (drive.google.com → `Backup bollette`) o dalla chiavetta (cartella `Backup bollette`).
+2. Sul PC nuovo installa l'app come al punto 2, **ma non aprirla ancora**.
+3. Crea la cartella `C:\Bollette\dati` e scompatta lo zip lì dentro. Deve risultare:
+   ```
+   C:\Bollette\dati\bollette.db
+   C:\Bollette\dati\allegati\...
+   ```
+4. Apri `Bollette.exe`: ritrovi tutto.
+5. Reinstalla Google Drive per desktop e riattiva la copia automatica (punto 3b).
+
+> Se l'app era già stata aperta sul PC nuovo, chiudi la finestra, aspetta 3 minuti
+> (o termina `Bollette.exe` da Gestione attività) e poi sovrascrivi i file.
+
+---
+
+## 5. Aggiornare l'app
+
+1. Sul tuo PC: `scripts/pubblica.sh` e copia il nuovo `Bollette.exe` sulla chiavetta.
+2. Sul PC di papà chiudi la finestra e aspetta 3 minuti (o termina `Bollette.exe` da Gestione attività).
+3. Sostituisci **solo** `C:\Bollette\Bollette.exe`. **Non toccare la cartella `dati`.**
+4. Al primo avvio l'app fa un backup e aggiorna da sola il database se serve.
+
+---
+
+## 6. Se qualcosa non va
+
+| Problema | Cosa fare |
+|----------|-----------|
+| Doppio clic e non succede niente | Aspetta 10-20 secondi: il primo avvio su un PC lento è più lungo. Poi apri Edge su `http://127.0.0.1:5180` |
+| "Riconnessione in corso…" che non finisce | L'app si era spenta: chiudi la finestra e riaprila dal collegamento |
+| L'antivirus cancella o blocca l'exe | Aggiungi `C:\Bollette` alle esclusioni e ricopia l'exe |
+| Errore strano | Guarda `C:\Bollette\dati\log.txt` (in fondo ci sono gli ultimi messaggi) |
+| Porta 5180 occupata da un altro programma | Crea `C:\Bollette\appsettings.json` con `{ "Avvio": { "Porta": 5181 } }` |
+
+---
+
+## 7. Da spiegare a papà (5 minuti)
+
+1. **Arriva una bolletta** → *Aggiungi una bolletta*: si sceglie il tipo, l'importo e la scadenza.
+   Se vuole, allega la foto o il PDF.
+2. **Ha pagato** → *Ho pagato* sulla bolletta, sceglie come ha pagato e conferma.
+3. **Le bollette che arrivano sempre** (luce, gas, TARI) → *Bollette fisse*: compaiono da sole
+   in Home un mese prima della scadenza, con l'importo stimato da correggere.
+4. In Home: **rosso** = scaduta, **giallo** = da pagare, **verde** = pagata.
+5. Se compare il **riquadro giallo della chiavetta**, infila la chiavetta e premi il pulsante.

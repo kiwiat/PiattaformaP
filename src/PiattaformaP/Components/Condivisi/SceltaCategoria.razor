@@ -1,0 +1,35 @@
+@* Le categorie come riquadri grandi con l'icona: più facile di un menu a tendina. *@
+
+<div class="griglia">
+    @foreach (var c in Categorie)
+    {
+        <button type="button"
+                class="tessera @(c.Id == Valore ? "scelta" : "")"
+                style="--colore: @c.Colore"
+                disabled="@Disabilitato"
+                @onclick="() => ScegliAsync(c.Id)">
+            <span class="icona">@c.Icona</span>
+            <span class="nome">@c.Nome</span>
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public List<Categoria> Categorie { get; set; } = [];
+
+    [Parameter]
+    public int Valore { get; set; }
+
+    [Parameter]
+    public EventCallback<int> ValoreChanged { get; set; }
+
+    [Parameter]
+    public bool Disabilitato { get; set; }
+
+    private async Task ScegliAsync(int id)
+    {
+        Valore = id;
+        await ValoreChanged.InvokeAsync(id);
+    }
+}

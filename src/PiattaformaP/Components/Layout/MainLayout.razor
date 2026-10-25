@@ -1,0 +1,28 @@
+@inherits LayoutComponentBase
+
+<header class="testata">
+    <div class="contenitore testata-interno">
+        <a class="marchio" href="">
+            <img src="favicon.png" alt="" />
+            <span>Le bollette</span>
+        </a>
+
+        <nav class="menu">
+            <NavLink class="voce" href="" Match="NavLinkMatch.All"><span>🏠</span> Home</NavLink>
+            <NavLink class="voce" href="bollette"><span>📋</span> Tutte le bollette</NavLink>
+            <NavLink class="voce" href="fisse"><span>🔁</span> Bollette fisse</NavLink>
+            <NavLink class="voce" href="riepilogo"><span>📊</span> Quanto ho speso</NavLink>
+            <NavLink class="voce voce-piccola" href="impostazioni" title="Impostazioni e backup"><span>⚙️</span></NavLink>
+        </nav>
+    </div>
+</header>
+
+<main class="contenitore py-4">
+    @Body
+</main>
+
+<div id="blazor-error-ui" data-nosnippet>
+    Si è verificato un errore.
+    <a href="." class="reload">Ricarica la pagina</a>
+    <span class="dismiss">🗙</span>
+</div>

@@ -1,0 +1,94 @@
+.card-bolletta {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: 1.1rem;
+    background: var(--superficie);
+    border: 1px solid var(--bordo);
+    border-left: 6px solid var(--colore);
+    border-radius: var(--raggio);
+    padding: 1rem 1.25rem;
+    margin-bottom: .7rem;
+}
+
+.card-bolletta.scaduta {
+    border-color: #FCA5A5;
+    border-left-color: var(--rosso);
+    background: #FFF7F7;
+}
+
+.icona {
+    font-size: 2.2rem;
+    width: 3.4rem;
+    height: 3.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--colore) 14%, white);
+}
+
+.dati {
+    cursor: pointer;
+    min-width: 0;
+}
+
+.titolo {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.dettagli {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .2rem .9rem;
+    color: var(--testo-secondario);
+    font-size: .98rem;
+}
+
+.quando {
+    margin-top: .15rem;
+}
+
+.scaduta .quando strong {
+    color: var(--rosso);
+}
+
+.dapagare .quando strong {
+    color: var(--giallo);
+}
+
+.pagata .quando {
+    color: var(--verde);
+    font-weight: 600;
+}
+
+.cifra {
+    text-align: right;
+}
+
+.importo-grande {
+    font-size: 1.55rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+    .card-bolletta {
+        grid-template-columns: auto 1fr;
+    }
+
+    .cifra {
+        text-align: left;
+        grid-column: 2;
+    }
+
+    .azioni {
+        grid-column: 1 / -1;
+    }
+
+    .azioni .btn {
+        width: 100%;
+    }
+}

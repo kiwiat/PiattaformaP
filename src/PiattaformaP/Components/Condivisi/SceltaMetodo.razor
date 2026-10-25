@@ -1,0 +1,27 @@
+@* Come è stata pagata: pulsanti grandi con l'icona. *@
+
+<div class="metodi">
+    @foreach (var metodo in Enum.GetValues<MetodoPagamento>())
+    {
+        <button type="button"
+                class="metodo @(metodo == Valore ? "scelto" : "")"
+                @onclick="() => ScegliAsync(metodo)">
+            <span class="icona">@metodo.Icona()</span>
+            <span>@metodo.Nome()</span>
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public MetodoPagamento? Valore { get; set; }
+
+    [Parameter]
+    public EventCallback<MetodoPagamento?> ValoreChanged { get; set; }
+
+    private async Task ScegliAsync(MetodoPagamento metodo)
+    {
+        Valore = metodo;
+        await ValoreChanged.InvokeAsync(metodo);
+    }
+}

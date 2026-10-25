@@ -1,0 +1,26 @@
+.categorie {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: .2rem 1.5rem;
+}
+
+.categoria {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .35rem 0;
+    border-bottom: 1px solid #EDF1F4;
+}
+
+.nuova-categoria {
+    display: flex;
+    gap: .6rem;
+    max-width: 560px;
+}
+
+.icona-scelta {
+    width: 5rem;
+    flex-shrink: 0;
+    font-size: 1.3rem;
+    padding: .3rem .5rem;
+}

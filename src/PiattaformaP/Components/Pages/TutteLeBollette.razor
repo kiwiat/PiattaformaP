@@ -1,0 +1,270 @@
+@page "/bollette"
+@using System.Globalization
+@using System.Text
+@inject BolletteService Bollette
+@inject CategorieService CategorieSrv
+@inject TimeProvider Tempo
+@inject IJSRuntime JS
+
+<PageTitle>Tutte le bollette</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+    <h1 class="mb-0">Tutte le bollette</h1>
+    <div class="d-flex gap-2">
+        <button class="btn btn-outline-primary" @onclick="EsportaAsync" disabled="@(elenco is not { Count: > 0 })"
+                title="Scarica l'elenco da aprire con Excel">
+            📥 Esporta per Excel
+        </button>
+        <button class="btn btn-primary" @onclick="() => dialogoNuova = true">➕ Aggiungi</button>
+    </div>
+</div>
+
+<div class="riquadro filtri mb-3">
+    <div>
+        <label class="form-label" for="anno">Anno</label>
+        <select id="anno" class="form-select" value="@anno" @onchange="CambiaAnnoAsync">
+            <option value="">Tutti</option>
+            @foreach (var a in anni)
+            {
+                <option value="@a">@a</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label class="form-label" for="categoria">Tipo</label>
+        <select id="categoria" class="form-select" value="@categoriaId" @onchange="CambiaCategoriaAsync">
+            <option value="">Tutti</option>
+            @foreach (var c in categorie)
+            {
+                <option value="@c.Id">@c.Icona @c.Nome</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label class="form-label" for="stato">Stato</label>
+        <select id="stato" class="form-select" value="@stato" @onchange="CambiaStatoAsync">
+            <option value="">Tutte</option>
+            <option value="dapagare">Da pagare</option>
+            <option value="pagate">Pagate</option>
+        </select>
+    </div>
+    <div class="filtro-testo">
+        <label class="form-label" for="cerca">Cerca</label>
+        <input id="cerca" class="form-control" placeholder="Fornitore, periodo, note…"
+               @bind="testo" @bind:event="oninput" @bind:after="CercaAsync" />
+    </div>
+</div>
+
+@if (elenco is null)
+{
+    <p class="testo-secondario">Caricamento…</p>
+}
+else if (elenco.Count == 0)
+{
+    <div class="vuoto">
+        <div class="vuoto-icona">🔍</div>
+        <p class="fs-5">Nessuna bolletta trovata.</p>
+        @if (FiltriAttivi)
+        {
+            <button class="btn btn-outline-secondary" @onclick="AzzeraFiltriAsync">Mostra tutte</button>
+        }
+    </div>
+}
+else
+{
+    <table class="tabella">
+        <thead>
+        <tr>
+            <th>Scadenza</th>
+            <th>Bolletta</th>
+            <th class="text-end">Importo</th>
+            <th>Stato</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var b in elenco)
+        {
+            <tr class="cliccabile" @key="b.Id" @onclick="() => bollettaAperta = b.Id">
+                <td class="text-nowrap">@Data(b.Scadenza)</td>
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="fs-4">@b.Categoria?.Icona</span>
+                        <div>
+                            <div class="fw-semibold">@b.Titolo</div>
+                            <div class="testo-secondario small">
+                                @(string.IsNullOrWhiteSpace(b.Fornitore) ? "" : b.Categoria?.Nome)
+                                @(string.IsNullOrWhiteSpace(b.Periodo) ? "" : (string.IsNullOrWhiteSpace(b.Fornitore) ? "" : " · ") + b.Periodo)
+                                @if (b.Allegati.Count > 0)
+                                {
+                                    <span title="File allegati"> · 📎 @b.Allegati.Count</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </td>
+                <td class="importo fw-semibold">
+                    @Euro(b.Importo)
+                    @if (b.ImportoStimato)
+                    {
+                        <div><span class="etichetta-stato stato-stima">stimato</span></div>
+                    }
+                </td>
+                <td>
+                    @if (b.Pagata)
+                    {
+                        <span class="etichetta-stato stato-pagata">Pagata il @Data(b.DataPagamento)</span>
+                    }
+                    else if (b.Scadenza < oggi)
+                    {
+                        <span class="etichetta-stato stato-scaduta">Scaduta</span>
+                    }
+                    else
+                    {
+                        <span class="etichetta-stato stato-dapagare">Da pagare</span>
+                    }
+                </td>
+                <td class="text-end" @onclick:stopPropagation="true">
+                    @if (!b.Pagata)
+                    {
+                        <button class="btn btn-pagato btn-sm" @onclick="() => daPagareOra = b">✔ Ho pagato</button>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+        <tfoot>
+        <tr>
+            <td colspan="2">
+                @elenco.Count @(elenco.Count == 1 ? "bolletta" : "bollette")
+                <span class="testo-secondario fw-normal ms-2">
+                    pagate @Euro(elenco.Where(b => b.Pagata).Sum(b => b.Importo))
+                    · da pagare @Euro(elenco.Where(b => !b.Pagata).Sum(b => b.Importo))
+                </span>
+            </td>
+            <td class="importo">@Euro(elenco.Sum(b => b.Importo))</td>
+            <td colspan="2"></td>
+        </tr>
+        </tfoot>
+    </table>
+}
+
+@if (daPagareOra is not null)
+{
+    <DialogoPagamento Bolletta="daPagareOra" OnChiuso="ChiusoDialogoAsync" />
+}
+
+@if (dialogoNuova || bollettaAperta is not null)
+{
+    <DialogoBolletta Id="bollettaAperta" OnChiuso="ChiusoDialogoAsync" />
+}
+
+@code {
+    private DateOnly oggi;
+    private List<Bolletta>? elenco;
+    private List<Categoria> categorie = [];
+    private List<int> anni = [];
+
+    private int? anno;
+    private int? categoriaId;
+    private string stato = "";
+    private string? testo;
+
+    private Bolletta? daPagareOra;
+    private int? bollettaAperta;
+    private bool dialogoNuova;
+
+    private bool FiltriAttivi => anno is not null || categoriaId is not null || stato != "" || !string.IsNullOrWhiteSpace(testo);
+
+    protected override async Task OnInitializedAsync()
+    {
+        oggi = Tempo.Oggi();
+        anno = oggi.Year;
+        categorie = await CategorieSrv.ElencoAsync();
+        anni = await Bollette.AnniAsync();
+
+        await CercaAsync();
+    }
+
+    private async Task CercaAsync()
+    {
+        bool? pagate = stato switch { "pagate" => true, "dapagare" => false, _ => null };
+        elenco = await Bollette.CercaAsync(new FiltroBollette(anno, categoriaId, pagate, testo));
+    }
+
+    private async Task CambiaAnnoAsync(ChangeEventArgs e)
+    {
+        anno = int.TryParse(e.Value?.ToString(), out var a) ? a : null;
+        await CercaAsync();
+    }
+
+    private async Task CambiaCategoriaAsync(ChangeEventArgs e)
+    {
+        categoriaId = int.TryParse(e.Value?.ToString(), out var c) ? c : null;
+        await CercaAsync();
+    }
+
+    private async Task CambiaStatoAsync(ChangeEventArgs e)
+    {
+        stato = e.Value?.ToString() ?? "";
+        await CercaAsync();
+    }
+
+    private async Task AzzeraFiltriAsync()
+    {
+        anno = null;
+        categoriaId = null;
+        stato = "";
+        testo = null;
+        await CercaAsync();
+    }
+
+    private async Task ChiusoDialogoAsync(bool modificato)
+    {
+        daPagareOra = null;
+        bollettaAperta = null;
+        dialogoNuova = false;
+
+        if (modificato)
+        {
+            anni = await Bollette.AnniAsync();
+            await CercaAsync();
+        }
+    }
+
+    /// <summary>
+    /// CSV con il punto e virgola e il BOM: Excel in italiano lo apre già in colonne.
+    /// </summary>
+    private async Task EsportaAsync()
+    {
+        var it = CultureInfo.GetCultureInfo("it-IT");
+        var csv = new StringBuilder();
+        csv.AppendLine("Scadenza;Tipo;Fornitore;Periodo;Importo;Stato;Pagata il;Come;Note");
+
+        foreach (var b in elenco!.OrderBy(b => b.Scadenza))
+        {
+            string[] campi =
+            [
+                Data(b.Scadenza),
+                b.Categoria?.Nome ?? "",
+                b.Fornitore ?? "",
+                b.Periodo ?? "",
+                b.Importo.ToString("0.00", it),
+                b.Pagata ? "Pagata" : "Da pagare",
+                Data(b.DataPagamento),
+                b.Pagata ? b.Metodo?.Nome() ?? "" : "",
+                b.Note ?? ""
+            ];
+
+            csv.AppendLine(string.Join(';', campi.Select(Csv)));
+        }
+
+        var nome = $"bollette_{(anno?.ToString() ?? "tutte")}.csv";
+        await JS.InvokeVoidAsync("scaricaFile", nome, "﻿" + csv, "text/csv;charset=utf-8");
+    }
+
+    private static string Csv(string valore) =>
+        valore.IndexOfAny([';', '"', '\n', '\r']) >= 0
+            ? "\"" + valore.Replace("\"", "\"\"") + "\""
+            : valore;
+}

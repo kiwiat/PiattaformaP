@@ -1,0 +1,31 @@
+LE BOLLETTE - come si installa
+==============================
+
+1. Copia questa cartella sul computer, per esempio in:
+       C:\Bollette
+   (non in "Programmi": li' l'app non puo' salvare i dati)
+
+2. Clic destro su Bollette.exe -> Mostra altre opzioni -> Invia a -> Desktop (crea collegamento).
+   Rinomina il collegamento sul desktop in "Bollette".
+
+3. Fai doppio clic sul collegamento: si apre la finestra delle bollette.
+
+   La prima volta Windows puo' mostrare "Windows ha protetto il PC":
+   clicca "Ulteriori informazioni" e poi "Esegui comunque". Succede solo una volta.
+
+COME SI USA
+- Quando arriva una bolletta: "Aggiungi una bolletta".
+- Quando la paghi: "Ho pagato".
+- Le bollette che arrivano sempre (luce, gas, TARI...) mettile in "Bollette fisse":
+  compariranno da sole un mese prima della scadenza.
+- Per chiudere basta chiudere la finestra.
+
+I DATI
+- Sono nella cartella "dati" accanto a Bollette.exe (si crea da sola al primo avvio).
+- Ogni giorno l'app fa da sola una copia di sicurezza in dati\backup.
+- Ogni tanto, da Impostazioni (l'ingranaggio in alto a destra), fai
+  "Copia su chiavetta": cosi' le bollette sono al sicuro anche se il computer si rompe.
+
+AGGIORNARE
+- Chiudi la finestra, aspetta un paio di minuti e sostituisci solo Bollette.exe.
+  La cartella "dati" non va toccata.
