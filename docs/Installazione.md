@@ -65,8 +65,14 @@ se una bolletta scade **domani** o **oggi** (o è già scaduta), mostra una **no
 - le bollette **pagate dalla banca** (domiciliate) non vengono ricordate;
 - l'ora si cambia, e il promemoria si spegne, da **Impostazioni → Promemoria delle scadenze**.
 
-**Da fare all'installazione:** in Impostazioni premi **🔔 Prova la notifica** e controlla che compaia
-in basso a destra. Se non compare, vedi la tabella "Se qualcosa non va".
+Per far funzionare le notifiche l'app crea anche il collegamento **"Le bollette" nel menu Start**:
+su Windows 10, senza quel collegamento, le notifiche dei programmi non installati dallo Store
+vengono scartate in silenzio. In più, così tuo padre trova l'app cercando "bollette".
+
+**Da fare all'installazione:** apri l'app una volta, chiudila, riaprila, poi in Impostazioni premi
+**🔔 Prova la notifica** e controlla che compaia in basso a destra. Il collegamento nel menu Start
+deve già esistere da qualche secondo, altrimenti Windows non lo riconosce ancora. Se non compare,
+vedi la tabella "Se qualcosa non va".
 
 ### Come funziona dietro le quinte
 
@@ -224,6 +230,7 @@ l'app cerca anche nella cartella `Backup bollette` delle chiavette.
 | Riquadro "la data del computer sembra sbagliata" | Correggi data e ora di Windows (e, se si ripete a ogni accensione, fai cambiare la batteria della scheda madre) |
 | Non riesco a cancellare o sostituire `Bollette.exe` | L'app è ancora accesa: chiudi la finestra e aspetta 10 secondi (o termina `Bollette.exe` da Gestione attività) |
 | L'antivirus cancella o blocca l'exe | Aggiungi `C:\Bollette` alle esclusioni e ricopia l'exe |
+| "Prova la notifica" mostra un errore di PowerShell | Mandami il testo dell'errore (è anche in `dati\log.txt`) |
 | La notifica del promemoria non compare | *Start → Impostazioni → Sistema → Notifiche e azioni*: le notifiche devono essere attive, e anche quelle di "Le bollette" (compare dopo la prima prova). Controlla anche che "Assistente notifiche" / "Non disturbare" sia spento |
 | Controllare l'attività del promemoria | Apri *Utilità di pianificazione* (cercala dal menu Start): c'è "Le bollette - promemoria". Il log del promemoria è in `dati\log.txt` |
 | Errore strano | Guarda `C:\Bollette\dati\log.txt` (in fondo ci sono gli ultimi messaggi) |

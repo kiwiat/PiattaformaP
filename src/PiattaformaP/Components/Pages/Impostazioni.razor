@@ -61,7 +61,9 @@
             </div>
         }
 
-        <button class="btn btn-outline-primary ms-auto" @onclick="ProvaNotificaAsync" disabled="@occupato">🔔 Prova la notifica</button>
+        <button class="btn btn-outline-primary ms-auto" @onclick="ProvaNotificaAsync" disabled="@Occupato">
+            @(inCorso == Azione.Notifica ? "Invio della notifica…" : "🔔 Prova la notifica")
+        </button>
     </div>
 
     @if (!OperatingSystem.IsWindows())
@@ -90,8 +92,8 @@
         <div class="d-flex flex-wrap gap-2">
             @foreach (var u in unita)
             {
-                <button class="btn btn-primary btn-lg" @onclick="() => CopiaSuUnitaAsync(u)" disabled="@occupato">
-                    @(occupato ? "Copia in corso…" : $"💾 Copia su {u.Nome}")
+                <button class="btn btn-primary btn-lg" @onclick="() => CopiaSuUnitaAsync(u)" disabled="@Occupato">
+                    @(inCorso == Azione.Chiavetta && unitaInCopia == u.Radice ? "Copia in corso…" : $"💾 Copia su {u.Nome}")
                 </button>
             }
             <button class="btn btn-outline-secondary" @onclick="CercaUnita">🔄 Aggiorna</button>
@@ -119,7 +121,9 @@
         {
             <button class="btn btn-outline-primary" @onclick="() => cartellaAutomatica = oneDrive">Usa OneDrive</button>
         }
-        <button class="btn btn-primary" @onclick="SalvaCartellaAutomaticaAsync" disabled="@occupato">Salva e copia adesso</button>
+        <button class="btn btn-primary" @onclick="SalvaCartellaAutomaticaAsync" disabled="@Occupato">
+            @(inCorso == Azione.Cloud ? "Copia in corso…" : "Salva e copia adesso")
+        </button>
     </div>
     @if (oneDrive is null && googleDrive is null)
     {
@@ -136,7 +140,7 @@
         <h2 class="mb-0">🗂️ Backup sul computer</h2>
         <div class="d-flex gap-2">
             <button class="btn btn-outline-secondary" @onclick="() => ApriCartella(Cartelle.Backup)">📂 Apri cartella</button>
-            <button class="btn btn-outline-primary" @onclick="FaiBackup" disabled="@occupato">Fai un backup adesso</button>
+            <button class="btn btn-outline-primary" @onclick="FaiBackup" disabled="@Occupato">Fai un backup adesso</button>
         </div>
     </div>
     <p class="testo-secondario">
@@ -170,7 +174,9 @@
                         @if (daRipristinare == b.Nome)
                         {
                             <span class="me-2 fw-semibold">Sicuro?</span>
-                            <button class="btn btn-sm btn-danger" @onclick="() => RipristinaAsync(b)" disabled="@occupato">Sì, torna a questa copia</button>
+                            <button class="btn btn-sm btn-danger" @onclick="() => RipristinaAsync(b)" disabled="@Occupato">
+                                @(inCorso == Azione.Ripristino ? "Ripristino…" : "Sì, torna a questa copia")
+                            </button>
                             <button class="btn btn-sm btn-outline-secondary" @onclick="() => daRipristinare = null">No</button>
                         }
                         else
@@ -202,7 +208,7 @@
 
     @if (copie is null)
     {
-        <button class="btn btn-outline-primary" @onclick="CercaCopieAsync" disabled="@occupato">
+        <button class="btn btn-outline-primary" @onclick="CercaCopieAsync" disabled="@Occupato">
             @(cercoCopie ? "Cerco…" : "🔎 Cerca le copie")
         </button>
     }
@@ -219,7 +225,7 @@
     {
         <div class="d-flex justify-content-between align-items-center mb-2">
             <span class="testo-secondario">@copie.Count @(copie.Count == 1 ? "copia trovata" : "copie trovate")</span>
-            <button class="btn btn-outline-primary btn-sm" @onclick="CercaCopieAsync" disabled="@(occupato || cercoCopie)">
+            <button class="btn btn-outline-primary btn-sm" @onclick="CercaCopieAsync" disabled="@(Occupato || cercoCopie)">
                 @(cercoCopie ? "Cerco…" : "🔄 Cerca di nuovo")
             </button>
         </div>
@@ -243,7 +249,9 @@
                         @if (daRecuperare == c.Percorso)
                         {
                             <span class="me-2 fw-semibold">Sostituisco le bollette di adesso?</span>
-                            <button class="btn btn-sm btn-danger" @onclick="() => RecuperaAsync(c)" disabled="@occupato">Sì, recupera</button>
+                            <button class="btn btn-sm btn-danger" @onclick="() => RecuperaAsync(c)" disabled="@Occupato">
+                                @(inCorso == Azione.Recupero ? "Recupero…" : "Sì, recupera")
+                            </button>
                             <button class="btn btn-sm btn-outline-secondary" @onclick="() => daRecuperare = null">No</button>
                         }
                         else
@@ -319,7 +327,17 @@
     private List<Categoria> categorie = [];
     private string? messaggio;
     private bool messaggioOk;
-    private bool occupato;
+    /// <summary>
+    /// L'operazione in corso: mentre ce n'è una, gli altri pulsanti aspettano,
+    /// ma solo quello premuto dice cosa sta facendo (prima "Prova la notifica"
+    /// faceva comparire "Copia in corso…" su tutti i pulsanti della chiavetta).
+    /// </summary>
+    private enum Azione { Notifica, Chiavetta, Cloud, Ripristino, Recupero }
+
+    private Azione? inCorso;
+    private string? unitaInCopia;
+
+    private bool Occupato => inCorso is not null;
     private bool mostraTutti;
     private string? daRipristinare;
 
@@ -380,7 +398,7 @@
     /// </summary>
     private async Task ProvaNotificaAsync()
     {
-        occupato = true;
+        inCorso = Azione.Notifica;
 
         try
         {
@@ -396,7 +414,7 @@
         }
         finally
         {
-            occupato = false;
+            inCorso = null;
         }
     }
 
@@ -415,7 +433,7 @@
 
     private async Task RecuperaAsync(CopiaTrovata copia)
     {
-        occupato = true;
+        inCorso = Azione.Recupero;
 
         try
         {
@@ -432,7 +450,7 @@
         }
         finally
         {
-            occupato = false;
+            inCorso = null;
             daRecuperare = null;
         }
     }
@@ -453,7 +471,7 @@
             return;
         }
 
-        occupato = true;
+        inCorso = Azione.Cloud;
 
         try
         {
@@ -468,7 +486,7 @@
         }
         finally
         {
-            occupato = false;
+            inCorso = null;
         }
     }
 
@@ -482,7 +500,8 @@
 
     private async Task CopiaSuUnitaAsync(Unita u)
     {
-        occupato = true;
+        inCorso = Azione.Chiavetta;
+        unitaInCopia = u.Radice;
 
         try
         {
@@ -496,7 +515,7 @@
         }
         finally
         {
-            occupato = false;
+            inCorso = null;
         }
     }
 
@@ -510,7 +529,7 @@
 
     private async Task RipristinaAsync(InfoBackup b)
     {
-        occupato = true;
+        inCorso = Azione.Ripristino;
 
         try
         {
@@ -525,7 +544,7 @@
         }
         finally
         {
-            occupato = false;
+            inCorso = null;
             daRipristinare = null;
         }
     }

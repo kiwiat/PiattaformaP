@@ -85,6 +85,8 @@ public class ImpostazioniService(CartelleDati cartelle, ILogger<ImpostazioniServ
 
     private string Percorso => Path.Combine(cartelle.Radice, "impostazioni.json");
 
+    public string CartellaDati => cartelle.Radice;
+
     public ImpostazioniApp Leggi()
     {
         lock (blocco)

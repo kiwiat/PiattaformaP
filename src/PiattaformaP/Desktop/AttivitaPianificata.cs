@@ -29,6 +29,17 @@ public static class AttivitaPianificata
         if (!OperatingSystem.IsWindows())
             return;
 
+        // Il mittente si registra a ogni avvio: Windows impiega qualche istante a riconoscere
+        // il collegamento nel menu Start, meglio che sia pronto prima della prima notifica.
+        try
+        {
+            Notifiche.RegistraMittente(percorsoExe, impostazioni.CartellaDati);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Impossibile registrare il mittente delle notifiche");
+        }
+
         var attuali = impostazioni.Leggi();
         var desiderata = attuali.PromemoriaAttivo
             ? $"{percorsoExe}|{attuali.OraPromemoria:HH\\:mm}"

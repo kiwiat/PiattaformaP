@@ -96,19 +96,37 @@ public static class Notifiche
         {
             ArgumentList = { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-EncodedCommand", comando },
             UseShellExecute = false,
-            CreateNoWindow = true
-        });
+            CreateNoWindow = true,
+            RedirectStandardError = true,
+            RedirectStandardOutput = true
+        }) ?? throw new InvalidOperationException("PowerShell non parte.");
 
-        processo?.WaitForExit(30_000);
+        // Si leggono gli errori: prima una notifica scartata non lasciava nessuna traccia.
+        var errori = processo.StandardError.ReadToEndAsync();
+        _ = processo.StandardOutput.ReadToEndAsync();
+
+        if (!processo.WaitForExit(30_000))
+        {
+            processo.Kill();
+            throw new InvalidOperationException("PowerShell non ha risposto entro 30 secondi.");
+        }
+
+        var testoErrori = errori.Result.Trim();
+
+        if (processo.ExitCode != 0 || testoErrori.Length > 0)
+            throw new InvalidOperationException($"PowerShell (codice {processo.ExitCode}): {testoErrori}");
     }
 
     /// <summary>
-    /// Registra (solo per l'utente, niente amministratore) il mittente "Le bollette" con l'icona
-    /// e l'indirizzo bollette: che riapre l'app dal clic sulla notifica.
+    /// Registra (solo per l'utente, niente amministratore) il mittente "Le bollette":
+    /// il collegamento nel menu Start con il suo identificativo (senza, Windows 10 scarta la notifica),
+    /// nome e icona, e l'indirizzo bollette: che riapre l'app dal clic sulla notifica.
     /// </summary>
     [SupportedOSPlatform("windows")]
-    private static void RegistraMittente(string percorsoExe, string cartellaDati)
+    public static void RegistraMittente(string percorsoExe, string cartellaDati)
     {
+        CollegamentoMenuStart.Crea(percorsoExe, IdApp);
+
         var icona = Path.Combine(cartellaDati, "icona.png");
 
         if (!File.Exists(icona))
