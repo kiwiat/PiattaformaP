@@ -43,24 +43,10 @@ public class ImpostazioniApp
     public bool SceltaRecuperoFatta { get; set; }
 
     /// <summary>
-    /// Notifica di Windows per le bollette che scadono domani o oggi.
+    /// <see langword="true"/> quando sono stati tolti dal PC i resti dei promemoria della 1.2/1.3
+    /// (attività pianificata, collegamento nel menu Start, voci di registro).
     /// </summary>
-    public bool PromemoriaAttivo { get; set; } = true;
-
-    /// <summary>
-    /// Ora del controllo giornaliero (in più c'è sempre quello all'accensione del PC).
-    /// </summary>
-    public TimeOnly OraPromemoria { get; set; } = new(7, 30);
-
-    /// <summary>
-    /// Giorno dell'ultima notifica mostrata: al massimo una al giorno.
-    /// </summary>
-    public DateOnly? UltimoPromemoria { get; set; }
-
-    /// <summary>
-    /// Com'è registrata l'attività pianificata ("percorso exe|ora"), per non rifarla a ogni avvio.
-    /// </summary>
-    public string? AttivitaPianificataRegistrata { get; set; }
+    public bool PuliziaNotificheFatta { get; set; }
 
     /// <summary>
     /// Avviso importante da mostrare in Home finché non viene chiuso (es. database rovinato e ripristinato).

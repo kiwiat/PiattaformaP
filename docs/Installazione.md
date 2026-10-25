@@ -50,30 +50,6 @@ Copia **l'intera cartella** `Bollette-win-x64` sulla chiavetta.
    *Mostra altre opzioni → Invia a → Desktop (crea collegamento)*.
    Rinominalo in **Bollette**. L'icona è un foglio con la spunta verde.
 
-### Il promemoria delle scadenze
-
-Al primo avvio l'app registra da sola un'**attività pianificata di Windows** chiamata
-"Le bollette - promemoria", senza permessi da amministratore. Ogni mattina alle **7:30**,
-e un paio di minuti dopo l'accensione del PC, controlla le scadenze in un secondo e,
-se una bolletta scade **domani** o **oggi** (o è già scaduta), mostra una **notifica di Windows**:
-
-> **Una bolletta da pagare**
-> 💡 Enel Energia scade domani: 92,37 €
-> [ Apri le bollette ] [ Più tardi ]
-
-- arriva **al massimo una volta al giorno**, anche se il PC viene acceso più volte;
-- le bollette **pagate dalla banca** (domiciliate) non vengono ricordate;
-- l'ora si cambia, e il promemoria si spegne, da **Impostazioni → Promemoria delle scadenze**.
-
-Per far funzionare le notifiche l'app crea anche il collegamento **"Le bollette" nel menu Start**:
-su Windows 10, senza quel collegamento, le notifiche dei programmi non installati dallo Store
-vengono scartate in silenzio. In più, così tuo padre trova l'app cercando "bollette".
-
-**Da fare all'installazione:** apri l'app una volta, chiudila, riaprila, poi in Impostazioni premi
-**🔔 Prova la notifica** e controlla che compaia in basso a destra. Il collegamento nel menu Start
-deve già esistere da qualche secondo, altrimenti Windows non lo riconosce ancora. Se non compare,
-vedi la tabella "Se qualcosa non va".
-
 ### Come funziona dietro le quinte
 
 - `Bollette.exe` avvia un piccolo server, raggiungibile **solo da quel PC** (`127.0.0.1:5180`),
@@ -142,7 +118,7 @@ Lo spazio è poco: pochi MB per zip, anche con molte foto. I 15 GB gratuiti bast
 
 *Impostazioni → Copia di sicurezza su chiavetta*: si infila la chiavetta e si preme un pulsante.
 Se non c'è una copia fuori dal PC da più di 30 giorni, la Home lo ricorda con un riquadro giallo.
-Con la copia automatica attiva il promemoria non compare, perché conta come copia esterna.
+Con la copia automatica attiva il riquadro giallo non compare, perché conta come copia esterna.
 
 ---
 
@@ -153,7 +129,7 @@ Con la copia automatica attiva il promemoria non compare, perché conta come cop
 | **Blackout o PC spento di colpo**: il file delle bollette si rovina | All'avvio controlla il file. Se è rovinato lo mette da parte (`dati\bollette_rovinato_….db`), rimette l'ultimo backup buono e mostra in Home un riquadro rosso. Un file rovinato **non viene mai copiato** nei backup né su Drive |
 | **Aggiornamento dell'app** | Prima di aggiornare il database fa sempre un backup (`…_prima-aggiornamento.db`) |
 | **Google Drive scollegato** (password cambiata, sincronizzazione in pausa, spazio pieno) | Se la copia nel cloud non riesce da 3 giorni, in Home compare *"La copia su Google Drive non funziona da N giorni"* |
-| **Data del PC sbagliata** (batteria della scheda madre scarica: il PC riparte dal 2009) | In Home compare *"La data del computer sembra sbagliata"*; finché non viene corretta nessuna copia viene cancellata e i promemoria sono sospesi |
+| **Data del PC sbagliata** (batteria della scheda madre scarica: il PC riparte dal 2009) | In Home compare *"La data del computer sembra sbagliata"*; finché non viene corretta nessuna copia viene cancellata |
 | **Bolletta eliminata per sbaglio** | Va nel **cestino** (*Tutte le bollette → 🗑️ Cestino*): per 30 giorni si rimette con un clic |
 
 ### e) Se un virus cifra i file (ransomware)
@@ -230,9 +206,6 @@ l'app cerca anche nella cartella `Backup bollette` delle chiavette.
 | Riquadro "la data del computer sembra sbagliata" | Correggi data e ora di Windows (e, se si ripete a ogni accensione, fai cambiare la batteria della scheda madre) |
 | Non riesco a cancellare o sostituire `Bollette.exe` | L'app è ancora accesa: chiudi la finestra e aspetta 10 secondi (o termina `Bollette.exe` da Gestione attività) |
 | L'antivirus cancella o blocca l'exe | Aggiungi `C:\Bollette` alle esclusioni e ricopia l'exe |
-| "Prova la notifica" mostra un errore di PowerShell | Mandami il testo dell'errore (è anche in `dati\log.txt`) |
-| La notifica del promemoria non compare | *Start → Impostazioni → Sistema → Notifiche e azioni*: le notifiche devono essere attive, e anche quelle di "Le bollette" (compare dopo la prima prova). Controlla anche che "Assistente notifiche" / "Non disturbare" sia spento |
-| Controllare l'attività del promemoria | Apri *Utilità di pianificazione* (cercala dal menu Start): c'è "Le bollette - promemoria". Il log del promemoria è in `dati\log.txt` |
 | Errore strano | Guarda `C:\Bollette\dati\log.txt` (in fondo ci sono gli ultimi messaggi) |
 | Porta 5180 occupata da un altro programma | Crea `C:\Bollette\appsettings.json` con `{ "Avvio": { "Porta": 5181 } }` |
 
@@ -249,5 +222,3 @@ l'app cerca anche nella cartella `Backup bollette` delle chiavette.
 5. Se compare il **riquadro giallo della chiavetta**, infila la chiavetta e premi il pulsante.
 6. **Ha eliminato una bolletta per sbaglio?** *Tutte le bollette → 🗑️ Cestino → Rimetti*.
 7. Se in Home compare un **riquadro rosso o giallo** che dice di chiamarti, chiamati 🙂
-8. La **notifica in basso a destra** ricorda le bollette che scadono domani o oggi:
-   un clic su *Apri le bollette* e poi **Ho pagato**.

@@ -11,13 +11,13 @@ var italiano = CultureInfo.GetCultureInfo("it-IT");
 CultureInfo.DefaultThreadCurrentCulture = italiano;
 CultureInfo.DefaultThreadCurrentUICulture = italiano;
 
-// "bollette:apri" arriva dal clic sulla notifica: apre l'app come un doppio clic.
-args = args.Where(a => !a.StartsWith(Notifiche.Protocollo + ":", StringComparison.OrdinalIgnoreCase)).ToArray();
+// "bollette:apri" arrivava dal clic su una notifica delle versioni 1.2/1.3: apre l'app come un doppio clic.
+args = args.Where(a => !a.StartsWith(PuliziaNotifiche.Protocollo, StringComparison.OrdinalIgnoreCase)).ToArray();
 
-// Lanciato dall'attività pianificata: solo il controllo delle scadenze, poi esce.
-if (args.Contains(AttivitaPianificata.ArgomentoPromemoria))
+// Lanciato dalla vecchia attività pianificata dei promemoria: la toglie ed esce, senza aprire l'app.
+if (args.Contains(PuliziaNotifiche.ArgomentoPromemoria))
 {
-    await ModalitaPromemoria.EseguiAsync(args);
+    PuliziaNotifiche.TogliAttivita();
     return;
 }
 
@@ -59,7 +59,6 @@ builder.Services.AddSingleton<AllegatiService>();
 builder.Services.AddSingleton<ImpostazioniService>();
 builder.Services.AddSingleton<BackupService>();
 builder.Services.AddScoped<RecuperoService>();
-builder.Services.AddScoped<PromemoriaService>();
 builder.Services.AddScoped<BolletteService>();
 builder.Services.AddScoped<BolletteFisseService>();
 builder.Services.AddScoped<CategorieService>();
@@ -134,9 +133,8 @@ app.Logger.LogInformation("Bollette avviato su {Url}, dati in {Cartella}", url, 
 if (builder.Configuration.GetValue("Avvio:ApriFinestra", true))
     FinestraApp.Apri(url, app.Logger);
 
-// L'attività pianificata dei promemoria segue l'exe: se la cartella è stata spostata, si aggiorna.
-_ = Task.Run(() => AttivitaPianificata.Sincronizza(
-    app.Services.GetRequiredService<ImpostazioniService>(), Environment.ProcessPath!, app.Logger));
+// Una volta sola: toglie i resti dei promemoria con notifica (1.2/1.3).
+_ = Task.Run(() => PuliziaNotifiche.Esegui(app.Services.GetRequiredService<ImpostazioniService>(), app.Logger));
 
 await app.WaitForShutdownAsync();
 
