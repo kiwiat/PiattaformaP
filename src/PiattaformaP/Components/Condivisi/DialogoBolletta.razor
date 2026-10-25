@@ -18,10 +18,10 @@
                     Vuoi davvero eliminare la bolletta <strong>@Titolo</strong>
                     di <strong>@Euro(importo ?? bolletta.Importo)</strong>?
                 </p>
-                @if (allegati.Count > 0)
-                {
-                    <p class="testo-secondario">Verranno eliminati anche i @allegati.Count file allegati.</p>
-                }
+                <p class="testo-secondario">
+                    Va nel <strong>cestino</strong> (in "Tutte le bollette"): per @BolletteService.GiorniNelCestino giorni
+                    la puoi rimettere@(allegati.Count > 0 ? ", con i suoi file allegati" : "").
+                </p>
             </div>
         }
         else
@@ -124,7 +124,7 @@
         @if (bolletta is not null && confermaEliminazione)
         {
             <button class="btn btn-outline-secondary btn-lg" @onclick="() => confermaEliminazione = false" disabled="@salvataggio">No, tienila</button>
-            <button class="btn btn-danger btn-lg" @onclick="EliminaAsync" disabled="@salvataggio">Sì, elimina</button>
+            <button class="btn btn-danger btn-lg" @onclick="EliminaAsync" disabled="@salvataggio">Sì, mettila nel cestino</button>
         }
         else if (bolletta is not null)
         {

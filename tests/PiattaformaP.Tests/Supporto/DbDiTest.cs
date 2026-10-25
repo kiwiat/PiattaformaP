@@ -15,13 +15,16 @@ public sealed class DbDiTest : IDbContextFactory<AppDbContext>, IDisposable
 {
     public static readonly DateOnly Oggi = new(2026, 10, 25);
 
-    public DbDiTest()
+    public DbDiTest(bool migra = true)
     {
         Cartelle = new CartelleDati(Path.Combine(Path.GetTempPath(), "bollette-test-" + Guid.NewGuid().ToString("N")));
         Cartelle.Crea();
 
         Tempo = new FakeTimeProvider(new DateTimeOffset(Oggi.ToDateTime(new TimeOnly(10, 0)), TimeSpan.Zero));
         Tempo.SetLocalTimeZone(TimeZoneInfo.Utc);
+
+        if (!migra)
+            return;
 
         using var db = CreateDbContext();
         db.Database.Migrate();
@@ -49,11 +52,33 @@ public sealed class DbDiTest : IDbContextFactory<AppDbContext>, IDisposable
 
     public ImpostazioniService Impostazioni() => new(Cartelle, NullLogger<ImpostazioniService>.Instance);
 
-    public BackupService Backup() => new(Cartelle, this, Impostazioni(), Tempo, NullLogger<BackupService>.Instance);
+    public BackupService Backup() => Backup(Tempo);
+
+    /// <summary>
+    /// Backup con un altro orologio (es. un PC che crede di essere nel 2009).
+    /// </summary>
+    public BackupService Backup(TimeProvider orologio) =>
+        new(Cartelle, this, Impostazioni(), orologio, NullLogger<BackupService>.Instance);
 
     /// <summary>
     /// Recupero che cerca le copie solo nelle cartelle indicate (niente Google Drive vero né chiavette).
     /// </summary>
+    public PreparazioneDatabase Preparazione() =>
+        new(Cartelle, this, Backup(), Impostazioni(), Tempo, NullLogger<PreparazioneDatabase>.Instance);
+
+    /// <summary>
+    /// Rovina il file del database come farebbe un blackout a metà scrittura.
+    /// </summary>
+    public void RovinaDatabase()
+    {
+        // Prima si chiudono le connessioni, così il WAL finisce nel file principale.
+        SqliteConnection.ClearAllPools();
+
+        using var file = File.Open(Cartelle.Database, FileMode.Open, FileAccess.ReadWrite);
+        file.Position = 0;
+        file.Write(new byte[100]); // l'intestazione: "file is not a database"
+    }
+
     public RecuperoService Recupero(params CartellaCopie[] cartelle) =>
         new(Cartelle, this, Impostazioni(), Backup(), NullLogger<RecuperoService>.Instance, () => cartelle);
 

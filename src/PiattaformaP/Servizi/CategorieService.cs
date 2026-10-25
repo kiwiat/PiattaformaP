@@ -80,7 +80,8 @@ public class CategorieService(IDbContextFactory<AppDbContext> dbFactory)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
 
-        if (await db.Bollette.AnyAsync(b => b.CategoriaId == id)
+        // Anche quelle nel cestino: la categoria serve ancora se vengono rimesse.
+        if (await db.Bollette.IgnoreQueryFilters().AnyAsync(b => b.CategoriaId == id)
             || await db.BolletteFisse.AnyAsync(f => f.CategoriaId == id))
             throw new ErroreValidazione("Ci sono bollette di questo tipo: non si può eliminare.");
 

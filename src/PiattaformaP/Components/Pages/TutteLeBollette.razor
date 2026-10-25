@@ -11,6 +11,12 @@
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
     <h1 class="mb-0">Tutte le bollette</h1>
     <div class="d-flex gap-2">
+        @if (nelCestino > 0)
+        {
+            <button class="btn btn-outline-secondary" @onclick="() => cestinoAperto = true" title="Bollette eliminate negli ultimi 30 giorni">
+                🗑️ Cestino (@nelCestino)
+            </button>
+        }
         <button class="btn btn-outline-primary" @onclick="EsportaAsync" disabled="@(elenco is not { Count: > 0 })"
                 title="Scarica l'elenco da aprire con Excel">
             📥 Esporta per Excel
@@ -159,6 +165,11 @@ else
     <DialogoBolletta Id="bollettaAperta" OnChiuso="ChiusoDialogoAsync" />
 }
 
+@if (cestinoAperto)
+{
+    <DialogoCestino OnChiuso="ChiusoCestinoAsync" />
+}
+
 @code {
     private DateOnly oggi;
     private List<Bolletta>? elenco;
@@ -173,6 +184,8 @@ else
     private Bolletta? daPagareOra;
     private int? bollettaAperta;
     private bool dialogoNuova;
+    private bool cestinoAperto;
+    private int nelCestino;
 
     private bool FiltriAttivi => anno is not null || categoriaId is not null || stato != "" || !string.IsNullOrWhiteSpace(testo);
 
@@ -182,8 +195,21 @@ else
         anno = oggi.Year;
         categorie = await CategorieSrv.ElencoAsync();
         anni = await Bollette.AnniAsync();
+        nelCestino = await Bollette.ContaCestinoAsync();
 
         await CercaAsync();
+    }
+
+    private async Task ChiusoCestinoAsync(bool modificato)
+    {
+        cestinoAperto = false;
+        nelCestino = await Bollette.ContaCestinoAsync();
+
+        if (modificato)
+        {
+            anni = await Bollette.AnniAsync();
+            await CercaAsync();
+        }
     }
 
     private async Task CercaAsync()
@@ -224,6 +250,8 @@ else
         daPagareOra = null;
         bollettaAperta = null;
         dialogoNuova = false;
+
+        nelCestino = await Bollette.ContaCestinoAsync();
 
         if (modificato)
         {

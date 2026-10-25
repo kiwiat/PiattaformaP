@@ -74,15 +74,54 @@ public class BackupService(
         if (Elenco().Any(b => b.Automatico && b.Nome.StartsWith(Prefisso + oggi, StringComparison.Ordinal)))
             return;
 
+        if (!DatabaseIntegro(cartelle.Database))
+        {
+            logger.LogError("Backup di avvio saltato: il database non passa il controllo di integrità");
+            return;
+        }
+
         Copia(cartelle.Database, NuovoPercorso(SuffissoAutomatico));
-        PulisciAutomatici();
+
+        if (!OrologioSospetto())
+            PulisciAutomatici();
     }
+
+    /// <summary>
+    /// Ricorda la data più avanti mai vista: serve a capire se l'orologio del PC torna indietro.
+    /// </summary>
+    public void RegistraDataVista()
+    {
+        var adesso = timeProvider.GetLocalNow().DateTime;
+
+        if (impostazioni.Leggi().UltimaDataVista is not { } ultima || adesso > ultima)
+            impostazioni.Modifica(i => i.UltimaDataVista = adesso);
+    }
+
+    /// <summary>
+    /// <see langword="true"/> se la data del PC è di oltre un giorno prima di una già vista
+    /// (tipico dei PC vecchi con la batteria della scheda madre scarica: ripartono dal 2009).
+    /// Finché è così, nessuna copia viene cancellata: le nuove sembrerebbero le più vecchie.
+    /// </summary>
+    public bool OrologioSospetto() =>
+        impostazioni.Leggi().UltimaDataVista is { } ultima
+        && ultima - timeProvider.GetLocalNow().DateTime > TimeSpan.FromDays(1);
+
+    /// <summary>
+    /// Da quanti giorni la copia nel cloud non riesce; <see langword="null"/> se funziona.
+    /// </summary>
+    public int? GiorniCopiaCloudInErrore() =>
+        impostazioni.Leggi().CopiaCloudInErroreDa is { } da
+            ? (int)(timeProvider.GetLocalNow().DateTime - da).TotalDays
+            : null;
 
     /// <summary>
     /// Backup fatto a mano dalla pagina Impostazioni.
     /// </summary>
     public InfoBackup Esegui(string? motivo = null)
     {
+        if (!DatabaseIntegro(cartelle.Database))
+            throw new ErroreValidazione("Il file delle bollette sembra rovinato: chiudi e riapri l'app.");
+
         var percorso = NuovoPercorso(motivo is null ? "" : "_" + motivo);
         Copia(cartelle.Database, percorso);
 
@@ -193,6 +232,24 @@ public class BackupService(
     /// <returns>Lo zip creato, o <see langword="null"/> se non serviva o non è configurata.</returns>
     public async Task<string?> CopiaAutomaticaAsync(bool forza = false)
     {
+        try
+        {
+            var zip = await CopiaAutomaticaSenzaControlliAsync(forza);
+            impostazioni.Modifica(i => i.CopiaCloudInErroreDa = null);
+            return zip;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ErroreValidazione or SqliteException)
+        {
+            // Drive scollegato, cartella sparita, disco pieno, database rovinato:
+            // se dura qualche giorno la Home lo dice.
+            var adesso = timeProvider.GetLocalNow().DateTime;
+            impostazioni.Modifica(i => i.CopiaCloudInErroreDa ??= adesso);
+            throw;
+        }
+    }
+
+    private async Task<string?> CopiaAutomaticaSenzaControlliAsync(bool forza)
+    {
         var cartella = CartellaAutomatica();
 
         if (cartella is null)
@@ -212,6 +269,12 @@ public class BackupService(
 
         if (zip is null)
             return null;
+
+        if (OrologioSospetto())
+        {
+            logger.LogWarning("Data del computer sospetta: nessuna copia vecchia viene cancellata");
+            return zip;
+        }
 
         // Quella appena fatta sostituisce le altre di oggi; poi si tolgono i giorni più vecchi.
         var daTogliere = copieDiOggi
@@ -354,6 +417,29 @@ public class BackupService(
     }
 
     /// <summary>
+    /// Controllo di integrità di SQLite (quick_check): <see langword="false"/> se il file è rovinato
+    /// o non è un database. Pochi millisecondi anche su un PC lento.
+    /// </summary>
+    public static bool DatabaseIntegro(string database)
+    {
+        if (!File.Exists(database))
+            return false;
+
+        try
+        {
+            using var connessione = new SqliteConnection($"Data Source={database};Mode=ReadOnly;Pooling=False;Default Timeout=5");
+            connessione.Open();
+            using var comando = connessione.CreateCommand();
+            comando.CommandText = "PRAGMA quick_check";
+            return comando.ExecuteScalar() as string == "ok";
+        }
+        catch (SqliteException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Bollette in un file di database; <see langword="null"/> se non è un database dell'app.
     /// </summary>
     internal static int? ContaBollette(string database)
@@ -363,8 +449,18 @@ public class BackupService(
             using var connessione = new SqliteConnection($"Data Source={database};Mode=ReadOnly;Pooling=False;Default Timeout=5");
             connessione.Open();
             using var comando = connessione.CreateCommand();
-            comando.CommandText = "SELECT COUNT(*) FROM Bollette";
-            return Convert.ToInt32(comando.ExecuteScalar());
+
+            // Senza quelle nel cestino; le copie fatte prima della 1.3 non hanno la colonna.
+            try
+            {
+                comando.CommandText = "SELECT COUNT(*) FROM Bollette WHERE EliminataIl IS NULL";
+                return Convert.ToInt32(comando.ExecuteScalar());
+            }
+            catch (SqliteException)
+            {
+                comando.CommandText = "SELECT COUNT(*) FROM Bollette";
+                return Convert.ToInt32(comando.ExecuteScalar());
+            }
         }
         catch (SqliteException)
         {
@@ -397,6 +493,10 @@ public class BackupService(
         try
         {
             Copia(cartelle.Database, temporaneo);
+
+            // Un database rovinato non deve finire nelle copie (e prendere il posto di quelle buone).
+            if (!DatabaseIntegro(temporaneo))
+                throw new ErroreValidazione("Il file delle bollette sembra rovinato: copia non fatta.");
 
             // Impronta della copia: se è uguale all'ultima finita nel cloud, non è cambiato niente.
             var impronta = Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(temporaneo)));

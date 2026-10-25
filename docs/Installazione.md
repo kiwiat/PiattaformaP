@@ -140,6 +140,31 @@ Con la copia automatica attiva il promemoria non compare, perché conta come cop
 
 ---
 
+### d) Le protezioni automatiche (non devi fare niente)
+
+| Cosa può succedere | Cosa fa l'app da sola |
+|---|---|
+| **Blackout o PC spento di colpo**: il file delle bollette si rovina | All'avvio controlla il file. Se è rovinato lo mette da parte (`dati\bollette_rovinato_….db`), rimette l'ultimo backup buono e mostra in Home un riquadro rosso. Un file rovinato **non viene mai copiato** nei backup né su Drive |
+| **Aggiornamento dell'app** | Prima di aggiornare il database fa sempre un backup (`…_prima-aggiornamento.db`) |
+| **Google Drive scollegato** (password cambiata, sincronizzazione in pausa, spazio pieno) | Se la copia nel cloud non riesce da 3 giorni, in Home compare *"La copia su Google Drive non funziona da N giorni"* |
+| **Data del PC sbagliata** (batteria della scheda madre scarica: il PC riparte dal 2009) | In Home compare *"La data del computer sembra sbagliata"*; finché non viene corretta nessuna copia viene cancellata e i promemoria sono sospesi |
+| **Bolletta eliminata per sbaglio** | Va nel **cestino** (*Tutte le bollette → 🗑️ Cestino*): per 30 giorni si rimette con un clic |
+
+### e) Se un virus cifra i file (ransomware)
+
+Un virus di questo tipo cifra anche la cartella di Google Drive, che poi carica online i file cifrati. Le difese sono due:
+
+1. **Le versioni precedenti su Google Drive.** Da drive.google.com apri la cartella *Backup bollette*,
+   clic destro su uno zip → **Gestisci versioni** (o *Informazioni sul file → Versioni*): Drive tiene le
+   versioni precedenti per 30 giorni. Scarica quella con la data prima dell'attacco.
+   Anche il **Cestino** di Drive tiene i file eliminati per 30 giorni.
+2. **La chiavetta staccata.** Una chiavetta non collegata non può essere toccata da nessun virus.
+   Per questo la chiavetta va **staccata subito dopo la copia** e non lasciata nel PC.
+
+Poi si recupera come al punto 4, su un PC ripulito o reinstallato.
+
+---
+
 ## 4. Se il PC si rompe: recuperare tutto
 
 ### Il protocollo (lo può fare anche papà)
@@ -194,6 +219,9 @@ l'app cerca anche nella cartella `Backup bollette` delle chiavette.
 |----------|-----------|
 | Doppio clic e non succede niente | Aspetta 10-20 secondi: il primo avvio su un PC lento è più lungo. Poi apri Edge su `http://127.0.0.1:5180` |
 | "Riconnessione in corso…" che non finisce | L'app si era spenta: chiudi la finestra e riaprila dal collegamento |
+| Papà ha cancellato una bolletta per sbaglio | *Tutte le bollette → 🗑️ Cestino → Rimetti* (entro 30 giorni). Oltre, *Impostazioni → Backup sul computer → Ripristina* |
+| Riquadro rosso "il file delle bollette si era rovinato" | L'app ha già rimesso l'ultimo backup buono: controlla che ci siano le ultime bollette e premi *Ho capito*. Il file rovinato resta in `dati\` per sicurezza |
+| Riquadro "la data del computer sembra sbagliata" | Correggi data e ora di Windows (e, se si ripete a ogni accensione, fai cambiare la batteria della scheda madre) |
 | Non riesco a cancellare o sostituire `Bollette.exe` | L'app è ancora accesa: chiudi la finestra e aspetta 10 secondi (o termina `Bollette.exe` da Gestione attività) |
 | L'antivirus cancella o blocca l'exe | Aggiungi `C:\Bollette` alle esclusioni e ricopia l'exe |
 | La notifica del promemoria non compare | *Start → Impostazioni → Sistema → Notifiche e azioni*: le notifiche devono essere attive, e anche quelle di "Le bollette" (compare dopo la prima prova). Controlla anche che "Assistente notifiche" / "Non disturbare" sia spento |
@@ -212,5 +240,7 @@ l'app cerca anche nella cartella `Backup bollette` delle chiavette.
    in Home un mese prima della scadenza, con l'importo stimato da correggere.
 4. In Home: **rosso** = scaduta, **giallo** = da pagare, **verde** = pagata.
 5. Se compare il **riquadro giallo della chiavetta**, infila la chiavetta e premi il pulsante.
-6. La **notifica in basso a destra** ricorda le bollette che scadono domani o oggi:
+6. **Ha eliminato una bolletta per sbaglio?** *Tutte le bollette → 🗑️ Cestino → Rimetti*.
+7. Se in Home compare un **riquadro rosso o giallo** che dice di chiamarti, chiamati 🙂
+8. La **notifica in basso a destra** ricorda le bollette che scadono domani o oggi:
    un clic su *Apri le bollette* e poi **Ho pagato**.

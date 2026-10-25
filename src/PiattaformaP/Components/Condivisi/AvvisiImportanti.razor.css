@@ -1,0 +1,33 @@
+.avviso {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    border-radius: var(--raggio);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.25rem;
+    font-size: 1.05rem;
+}
+
+/* Su schermi stretti il pulsante va sotto il testo. */
+@media (max-width: 700px) {
+    .avviso {
+        flex-wrap: wrap;
+    }
+}
+
+.icona {
+    font-size: 2rem;
+    line-height: 1;
+}
+
+.grave {
+    background: var(--rosso-chiaro);
+    border: 2px solid var(--rosso);
+    color: var(--testo);
+}
+
+.attenzione {
+    background: var(--giallo-chiaro);
+    border: 1px solid var(--promemoria-bordo);
+    color: var(--testo);
+}

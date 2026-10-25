@@ -56,6 +56,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(b => new { b.BollettaFissaId, b.Occorrenza }).IsUnique();
             e.HasIndex(b => b.Scadenza);
             e.HasIndex(b => b.DataPagamento);
+
+            // Le bollette nel cestino non esistono per il resto dell'app (pagine, riepilogo, promemoria).
+            // Per vederle si usa IgnoreQueryFilters().
+            e.HasQueryFilter(b => b.EliminataIl == null);
         });
 
         modelBuilder.Entity<BollettaFissa>(e =>
@@ -78,6 +82,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(a => a.NomeFile).HasMaxLength(255).IsRequired();
             e.Property(a => a.ContentType).HasMaxLength(100).IsRequired();
             e.Ignore(a => a.IsImmagine);
+
+            // Come le loro bollette: quelle nel cestino non si vedono.
+            e.HasQueryFilter(a => a.Bolletta!.EliminataIl == null);
 
             e.HasOne(a => a.Bolletta).WithMany(b => b.Allegati).HasForeignKey(a => a.BollettaId)
                 .OnDelete(DeleteBehavior.Cascade);

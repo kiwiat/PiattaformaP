@@ -69,6 +69,9 @@ namespace PiattaformaP.Dati.Migrations
                     b.Property<DateOnly?>("DataPagamento")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("EliminataIl")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Fornitore")
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");

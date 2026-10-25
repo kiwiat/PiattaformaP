@@ -32,8 +32,17 @@ public static class ModalitaPromemoria
 
             var impostazioni = new ImpostazioniService(cartelle, log.CreateLogger<ImpostazioniService>());
 
-            if (!impostazioni.Leggi().PromemoriaAttivo)
+            var attuali = impostazioni.Leggi();
+
+            if (!attuali.PromemoriaAttivo)
                 return;
+
+            // Con la data del PC sbagliata le scadenze sarebbero tutte sbagliate: meglio tacere.
+            if (attuali.UltimaDataVista is { } ultima && ultima - DateTime.Now > TimeSpan.FromDays(1))
+            {
+                logger.LogWarning("Promemoria saltato: la data del computer sembra sbagliata");
+                return;
+            }
 
             var promemoria = new PromemoriaService(Factory(cartelle), impostazioni, TimeProvider.System);
 

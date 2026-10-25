@@ -61,6 +61,21 @@ public class ImpostazioniApp
     /// Com'è registrata l'attività pianificata ("percorso exe|ora"), per non rifarla a ogni avvio.
     /// </summary>
     public string? AttivitaPianificataRegistrata { get; set; }
+
+    /// <summary>
+    /// Avviso importante da mostrare in Home finché non viene chiuso (es. database rovinato e ripristinato).
+    /// </summary>
+    public string? AvvisoDatabase { get; set; }
+
+    /// <summary>
+    /// Da quando la copia nel cloud non riesce; <see langword="null"/> se l'ultima è andata bene.
+    /// </summary>
+    public DateTime? CopiaCloudInErroreDa { get; set; }
+
+    /// <summary>
+    /// La data più avanti mai vista dall'app: se l'orologio del PC torna indietro, è sbagliato.
+    /// </summary>
+    public DateTime? UltimaDataVista { get; set; }
 }
 
 public class ImpostazioniService(CartelleDati cartelle, ILogger<ImpostazioniService> logger)

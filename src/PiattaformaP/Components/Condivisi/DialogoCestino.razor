@@ -1,0 +1,99 @@
+@* Il cestino: le bollette eliminate negli ultimi 30 giorni, da rimettere o cancellare per sempre. *@
+@inject BolletteService Bollette
+
+<Dialogo Titolo="🗑️ Cestino" Largo="true" OnChiudi="() => OnChiuso.InvokeAsync(modificato)">
+    <ChildContent>
+        <p class="testo-secondario">
+            Le bollette eliminate restano qui per @BolletteService.GiorniNelCestino giorni, poi vengono cancellate da sole.
+            Se ne hai eliminata una per sbaglio, premi <strong>Rimetti</strong>.
+        </p>
+
+        @if (cestino is null)
+        {
+            <p class="testo-secondario">Caricamento…</p>
+        }
+        else if (cestino.Count == 0)
+        {
+            <div class="vuoto">
+                <div class="vuoto-icona">🗑️</div>
+                <p class="fs-5">Il cestino è vuoto.</p>
+            </div>
+        }
+        else
+        {
+            <table class="tabella">
+                <thead>
+                <tr>
+                    <th>Bolletta</th>
+                    <th class="text-end">Importo</th>
+                    <th>Eliminata</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var b in cestino)
+                {
+                    <tr @key="b.Id">
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="fs-4">@b.Categoria?.Icona</span>
+                                <div>
+                                    <div class="fw-semibold">@b.Titolo</div>
+                                    <div class="testo-secondario small">scadenza @Data(b.Scadenza)</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="importo">@Euro(b.Importo)</td>
+                        <td class="text-nowrap">@b.EliminataIl!.Value.ToString("d MMMM")</td>
+                        <td class="text-end text-nowrap">
+                            @if (daCancellare == b.Id)
+                            {
+                                <span class="me-1 fw-semibold">Per sempre?</span>
+                                <button class="btn btn-sm btn-danger" @onclick="() => EliminaPerSempreAsync(b)">Sì</button>
+                                <button class="btn btn-sm btn-outline-secondary" @onclick="() => daCancellare = null">No</button>
+                            }
+                            else
+                            {
+                                <button class="btn btn-sm btn-primary" @onclick="() => RimettiAsync(b)">↩️ Rimetti</button>
+                                <button class="btn btn-sm btn-link text-danger" @onclick="() => daCancellare = b.Id">Elimina per sempre</button>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+    </ChildContent>
+    <Piede>
+        <button class="btn btn-outline-secondary btn-lg" @onclick="() => OnChiuso.InvokeAsync(modificato)">Chiudi</button>
+    </Piede>
+</Dialogo>
+
+@code {
+    /// <summary>
+    /// Chiamato alla chiusura: <see langword="true"/> se è stata rimessa o cancellata qualche bolletta.
+    /// </summary>
+    [Parameter]
+    public EventCallback<bool> OnChiuso { get; set; }
+
+    private List<Bolletta>? cestino;
+    private int? daCancellare;
+    private bool modificato;
+
+    protected override async Task OnInitializedAsync() => cestino = await Bollette.CestinoAsync();
+
+    private async Task RimettiAsync(Bolletta bolletta)
+    {
+        await Bollette.RimettiAsync(bolletta.Id);
+        cestino!.Remove(bolletta);
+        modificato = true;
+    }
+
+    private async Task EliminaPerSempreAsync(Bolletta bolletta)
+    {
+        await Bollette.EliminaPerSempreAsync(bolletta.Id);
+        cestino!.Remove(bolletta);
+        daCancellare = null;
+        modificato = true;
+    }
+}

@@ -85,15 +85,13 @@ var app = builder.Build();
 
 try
 {
-    // Backup prima delle migration: se un aggiornamento rovina qualcosa, si torna indietro.
-    app.Services.GetRequiredService<BackupService>().BackupAvvio();
+    // Controllo di integrità, backup (anche prima di un aggiornamento) e migration.
+    await ActivatorUtilities.CreateInstance<PreparazioneDatabase>(app.Services).PreparaAsync();
 
-    await using (var db = await app.Services.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContextAsync())
+    if (builder.Configuration.GetValue("Dati:Prova", false))
     {
-        await db.Database.MigrateAsync();
-
-        if (builder.Configuration.GetValue("Dati:Prova", false))
-            await DatiDiProva.CreaSeVuotoAsync(db, TimeProvider.System);
+        await using var db = await app.Services.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContextAsync();
+        await DatiDiProva.CreaSeVuotoAsync(db, TimeProvider.System);
     }
 }
 catch (Exception ex)

@@ -81,17 +81,75 @@ public class BolletteServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Elimina_CancellaAncheIFileAllegati()
+    public async Task Elimina_VaNelCestinoEPoiSiPuoRimettere()
     {
         var bolletta = await CreaAsync(1, 80m, DbDiTest.Oggi);
         var allegato = await test.Allegati().SalvaAsync(bolletta.Id, new FileScelto("bolletta.pdf", "application/pdf", [1, 2, 3]));
-        var percorso = test.Allegati().Percorso(allegato);
-        Assert.True(File.Exists(percorso));
 
         await test.Bollette().EliminaAsync(bolletta.Id);
 
-        Assert.False(File.Exists(percorso));
+        // Sparisce dappertutto, ma il file resta (si può ancora rimettere).
         Assert.Null(await test.Bollette().GetAsync(bolletta.Id));
+        Assert.Empty(await test.Bollette().DaPagareAsync());
+        Assert.Empty(await test.Bollette().CercaAsync(new FiltroBollette()));
+        Assert.True(File.Exists(test.Allegati().Percorso(allegato)));
+        Assert.Equal(1, await test.Bollette().ContaCestinoAsync());
+
+        await test.Bollette().RimettiAsync(bolletta.Id);
+
+        var rimessa = await test.Bollette().GetAsync(bolletta.Id);
+        Assert.NotNull(rimessa);
+        Assert.Single(rimessa.Allegati);
+        Assert.Equal(0, await test.Bollette().ContaCestinoAsync());
+    }
+
+    [Fact]
+    public async Task Cestino_DopoTrentaGiorniVieneSvuotatoConIFile()
+    {
+        var bolletta = await CreaAsync(1, 80m, DbDiTest.Oggi);
+        var allegato = await test.Allegati().SalvaAsync(bolletta.Id, new FileScelto("foto.jpg", "image/jpeg", [1]));
+        await test.Bollette().EliminaAsync(bolletta.Id);
+
+        test.Tempo.Advance(TimeSpan.FromDays(29));
+        Assert.Equal(0, await test.Bollette().SvuotaCestinoVecchioAsync());
+
+        test.Tempo.Advance(TimeSpan.FromDays(2));
+        Assert.Equal(1, await test.Bollette().SvuotaCestinoVecchioAsync());
+
+        Assert.Empty(await test.Bollette().CestinoAsync());
+        Assert.False(File.Exists(test.Allegati().Percorso(allegato)));
+    }
+
+    [Fact]
+    public async Task Cestino_EliminaPerSempre()
+    {
+        var bolletta = await CreaAsync(1, 80m, DbDiTest.Oggi);
+        await test.Bollette().EliminaAsync(bolletta.Id);
+
+        await test.Bollette().EliminaPerSempreAsync(bolletta.Id);
+
+        Assert.Empty(await test.Bollette().CestinoAsync());
+    }
+
+    [Fact]
+    public async Task Cestino_LeBolletteEliminateNonContanoNelRiepilogo()
+    {
+        var bolletta = await CreaAsync(1, 80m, DbDiTest.Oggi);
+        await test.Bollette().PagaAsync(bolletta.Id, 80m, DbDiTest.Oggi, MetodoPagamento.Contanti);
+
+        await test.Bollette().EliminaAsync(bolletta.Id);
+
+        Assert.Equal(0m, (await test.Riepilogo().CalcolaAsync(2026)).Totale);
+    }
+
+    [Fact]
+    public async Task Cestino_LaCategoriaUsataNelCestinoNonSiCancella()
+    {
+        var categoria = await new CategorieService(test).CreaAsync("Veterinario", "🐶");
+        var bolletta = await CreaAsync(categoria.Id, 50m, DbDiTest.Oggi);
+        await test.Bollette().EliminaAsync(bolletta.Id);
+
+        await Assert.ThrowsAsync<ErroreValidazione>(() => new CategorieService(test).EliminaAsync(categoria.Id));
     }
 
     [Fact]

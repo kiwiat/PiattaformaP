@@ -20,7 +20,9 @@ per chi non è pratico di computer: caratteri grandi, pochi pulsanti, colori che
 
 Altre cose: promemoria con notifica di Windows per le bollette che scadono domani o oggi
 (attività pianificata ogni mattina e all'accensione, che lancia `Bollette.exe --promemoria` per un secondo),
-tema chiaro/scuro (sole e luna accanto all'ingranaggio) e, su un PC nuovo con il database vuoto,
+protezioni automatiche dei dati (controllo di integrità all'avvio e prima di ogni copia
+con ripristino automatico, backup prima degli aggiornamenti, avviso se il cloud non funziona o la data del PC è sbagliata),
+cestino delle bollette per 30 giorni, tema chiaro/scuro (sole e luna accanto all'ingranaggio) e, su un PC nuovo con il database vuoto,
 la Home propone di recuperare le bollette dall'ultima copia trovata su Google Drive, OneDrive o chiavetta.
 
 ## Tecnologia

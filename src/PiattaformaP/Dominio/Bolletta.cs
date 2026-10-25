@@ -58,6 +58,12 @@ public class Bolletta
 
     public List<Allegato> Allegati { get; set; } = [];
 
+    /// <summary>
+    /// Quando è stata messa nel cestino; <see langword="null"/> se non è eliminata.
+    /// Dal cestino si può rimettere per 30 giorni, poi viene cancellata davvero.
+    /// </summary>
+    public DateTime? EliminataIl { get; set; }
+
     public bool Pagata => DataPagamento.HasValue;
 
     /// <summary>

@@ -46,7 +46,7 @@ public class RecuperoService(
     {
         await using var db = await dbFactory.CreateDbContextAsync();
 
-        return !await db.Bollette.AnyAsync() && !await db.BolletteFisse.AnyAsync();
+        return !await db.Bollette.IgnoreQueryFilters().AnyAsync() && !await db.BolletteFisse.AnyAsync();
     }
 
     /// <summary>

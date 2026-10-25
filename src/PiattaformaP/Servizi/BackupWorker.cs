@@ -16,6 +16,7 @@ public class BackupWorker(BackupService backup, ILogger<BackupWorker> logger) : 
         {
             try
             {
+                backup.RegistraDataVista();
                 await backup.CopiaAutomaticaAsync();
             }
             catch (Exception ex) when (ex is not OperationCanceledException)

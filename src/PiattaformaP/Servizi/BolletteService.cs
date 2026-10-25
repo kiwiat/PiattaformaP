@@ -212,22 +212,106 @@ public class BolletteService(
     }
 
     /// <summary>
-    /// Elimina la bolletta e i file allegati.
+    /// Giorni in cui una bolletta resta nel cestino prima di essere cancellata davvero.
+    /// </summary>
+    public const int GiorniNelCestino = 30;
+
+    /// <summary>
+    /// Mette la bolletta nel cestino (con i suoi allegati): per 30 giorni si può rimettere.
     /// </summary>
     public async Task EliminaAsync(int id)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
-
-        var bolletta = await db.Bollette
-            .Include(b => b.Allegati)
-            .FirstOrDefaultAsync(b => b.Id == id);
+        var bolletta = await db.Bollette.FindAsync(id);
 
         if (bolletta is null)
             return;
 
-        var file = bolletta.Allegati.ToList();
+        bolletta.EliminataIl = timeProvider.GetLocalNow().DateTime;
+        await db.SaveChangesAsync();
+    }
 
-        db.Bollette.Remove(bolletta);
+    /// <summary>
+    /// Le bollette nel cestino, dall'ultima eliminata.
+    /// </summary>
+    public async Task<List<Bolletta>> CestinoAsync()
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+
+        return await db.Bollette
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Include(b => b.Categoria)
+            .Where(b => b.EliminataIl != null)
+            .OrderByDescending(b => b.EliminataIl)
+            .ToListAsync();
+    }
+
+    public async Task<int> ContaCestinoAsync()
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+
+        return await db.Bollette.IgnoreQueryFilters().CountAsync(b => b.EliminataIl != null);
+    }
+
+    /// <summary>
+    /// Toglie la bolletta dal cestino: torna com'era.
+    /// </summary>
+    public async Task RimettiAsync(int id)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        var bolletta = await db.Bollette.IgnoreQueryFilters().FirstOrDefaultAsync(b => b.Id == id);
+
+        if (bolletta is null)
+            return;
+
+        bolletta.EliminataIl = null;
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Cancella davvero una bolletta del cestino, con i file allegati.
+    /// </summary>
+    public async Task EliminaPerSempreAsync(int id)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+
+        var bolletta = await db.Bollette
+            .IgnoreQueryFilters()
+            .Include(b => b.Allegati)
+            .FirstOrDefaultAsync(b => b.Id == id && b.EliminataIl != null);
+
+        if (bolletta is null)
+            return;
+
+        await CancellaAsync(db, [bolletta]);
+    }
+
+    /// <summary>
+    /// Cancella le bollette nel cestino da più di <see cref="GiorniNelCestino"/> giorni.
+    /// </summary>
+    /// <returns>Quante ne ha cancellate.</returns>
+    public async Task<int> SvuotaCestinoVecchioAsync()
+    {
+        var limite = timeProvider.GetLocalNow().DateTime.AddDays(-GiorniNelCestino);
+        await using var db = await dbFactory.CreateDbContextAsync();
+
+        var vecchie = await db.Bollette
+            .IgnoreQueryFilters()
+            .Include(b => b.Allegati)
+            .Where(b => b.EliminataIl != null && b.EliminataIl < limite)
+            .ToListAsync();
+
+        await CancellaAsync(db, vecchie);
+
+        return vecchie.Count;
+    }
+
+    private async Task CancellaAsync(AppDbContext db, List<Bolletta> bollette)
+    {
+        var file = bollette.SelectMany(b => b.Allegati).ToList();
+
+        db.Bollette.RemoveRange(bollette);
         await db.SaveChangesAsync();
 
         foreach (var allegato in file)

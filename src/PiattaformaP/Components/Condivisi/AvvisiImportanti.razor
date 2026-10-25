@@ -1,0 +1,62 @@
+@* In cima alla Home: i problemi che papà deve vedere (e di solito dire al figlio). *@
+@inject ImpostazioniService ImpostazioniSrv
+@inject BackupService Backup
+@inject TimeProvider Tempo
+
+@if (avvisoDatabase is not null)
+{
+    <div class="avviso grave">
+        <span class="icona">⚠️</span>
+        <div class="flex-grow-1">@avvisoDatabase</div>
+        <button class="btn btn-outline-secondary" @onclick="ChiudiAvvisoDatabase">Ho capito</button>
+    </div>
+}
+
+@if (orologioSbagliato)
+{
+    <div class="avviso grave">
+        <span class="icona">🕰️</span>
+        <div class="flex-grow-1">
+            <strong>La data del computer sembra sbagliata:</strong> dice @Tempo.GetLocalNow().ToString("d MMMM yyyy").
+            Le scadenze e le copie di sicurezza non funzionano bene finché non viene corretta.
+            Chiedi aiuto a tuo figlio.
+        </div>
+    </div>
+}
+
+@if (giorniCloudInErrore is >= GiorniPrimaDiAvvisare)
+{
+    <div class="avviso attenzione">
+        <span class="icona">☁️</span>
+        <div class="flex-grow-1">
+            <strong>La copia su Google Drive non funziona da @giorniCloudInErrore giorni.</strong>
+            Le bollette sono al sicuro solo su questo computer: chiedi a tuo figlio di controllare Google Drive.
+            Intanto puoi fare una copia su chiavetta.
+        </div>
+        <a class="btn btn-outline-primary" href="impostazioni">Impostazioni</a>
+    </div>
+}
+
+@code {
+    /// <summary>
+    /// Un giorno senza copia può capitare (PC senza Internet); tre di fila no.
+    /// </summary>
+    private const int GiorniPrimaDiAvvisare = 3;
+
+    private string? avvisoDatabase;
+    private bool orologioSbagliato;
+    private int? giorniCloudInErrore;
+
+    protected override void OnInitialized()
+    {
+        avvisoDatabase = ImpostazioniSrv.Leggi().AvvisoDatabase;
+        orologioSbagliato = Backup.OrologioSospetto();
+        giorniCloudInErrore = Backup.GiorniCopiaCloudInErrore();
+    }
+
+    private void ChiudiAvvisoDatabase()
+    {
+        ImpostazioniSrv.Modifica(i => i.AvvisoDatabase = null);
+        avvisoDatabase = null;
+    }
+}
