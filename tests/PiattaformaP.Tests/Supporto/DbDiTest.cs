@@ -71,8 +71,18 @@ public sealed class DbDiTest : IDbContextFactory<AppDbContext>, IDisposable
     /// </summary>
     public void RovinaDatabase()
     {
-        // Prima si chiudono le connessioni, così il WAL finisce nel file principale.
         SqliteConnection.ClearAllPools();
+
+        // Il database è in modalità WAL: le modifiche recenti (anche la pagina con l'intestazione)
+        // possono stare ancora in bollette.db-wal, e SQLite leggerebbe quelle invece del file rovinato.
+        // Si riversa e si svuota il WAL prima di rovinare il file, così il "blackout" si vede sempre.
+        using (var connessione = new SqliteConnection($"Data Source={Cartelle.Database};Pooling=False"))
+        {
+            connessione.Open();
+            using var comando = connessione.CreateCommand();
+            comando.CommandText = "PRAGMA wal_checkpoint(TRUNCATE)";
+            comando.ExecuteNonQuery();
+        }
 
         using var file = File.Open(Cartelle.Database, FileMode.Open, FileAccess.ReadWrite);
         file.Position = 0;
