@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components.Server.Circuits;
+using PiattaformaP.Servizi;
 
 namespace PiattaformaP.Desktop;
 
@@ -59,6 +60,7 @@ public class ContatoreFinestre(TimeProvider timeProvider) : CircuitHandler
 public class ChiusuraAutomatica(
     ContatoreFinestre finestre,
     TimeProvider timeProvider,
+    BackupService backup,
     IHostApplicationLifetime lifetime,
     IConfiguration configurazione,
     ILogger<ChiusuraAutomatica> logger) : BackgroundService
@@ -87,8 +89,26 @@ public class ChiusuraAutomatica(
                 continue;
 
             logger.LogInformation("Nessuna finestra aperta: chiusura dell'applicazione");
+            await CopiaPrimaDiChiudereAsync();
             lifetime.StopApplication();
             return;
+        }
+    }
+
+    /// <summary>
+    /// Ultima copia nel cloud con le modifiche di questa apertura (se ce ne sono):
+    /// se il PC si rompe stanotte, quello che papà ha inserito oggi è già salvo.
+    /// </summary>
+    private async Task CopiaPrimaDiChiudereAsync()
+    {
+        try
+        {
+            await backup.CopiaAutomaticaAsync().WaitAsync(TimeSpan.FromSeconds(60));
+        }
+        catch (Exception ex)
+        {
+            // Senza rete o con Drive scollegato si chiude lo stesso: ci pensa il prossimo avvio.
+            logger.LogWarning(ex, "Copia alla chiusura non riuscita");
         }
     }
 }

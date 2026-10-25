@@ -125,4 +125,66 @@ public class CopiaAutomaticaTests : IDisposable
 
         Assert.Equal(40, test.Backup().GiorniDallUltimaCopiaEsterna());
     }
+
+    private async Task<string> CloudConUnaBollettaAsync()
+    {
+        var cloud = Path.Combine(test.Cartelle.Radice, "Drive", "Backup bollette");
+        test.Impostazioni().Modifica(i => i.CartellaCopiaAutomatica = cloud);
+        await test.Bollette().CreaAsync(new Bolletta { CategoriaId = 1, Importo = 10m, Scadenza = DbDiTest.Oggi });
+        Assert.NotNull(await test.Backup().CopiaAutomaticaAsync());
+        return cloud;
+    }
+
+    [Fact]
+    public async Task StessoGiorno_SenzaModificheNonRiscrive()
+    {
+        var cloud = await CloudConUnaBollettaAsync();
+        var prima = Assert.Single(Directory.GetFiles(cloud));
+
+        test.Tempo.Advance(TimeSpan.FromHours(3));
+
+        Assert.Null(await test.Backup().CopiaAutomaticaAsync());
+        Assert.Equal(prima, Assert.Single(Directory.GetFiles(cloud)));
+    }
+
+    [Fact]
+    public async Task StessoGiorno_SeCambianoLeBolletteAggiornaLaCopiaDiOggi()
+    {
+        var cloud = await CloudConUnaBollettaAsync();
+        var prima = Assert.Single(Directory.GetFiles(cloud));
+
+        test.Tempo.Advance(TimeSpan.FromHours(3));
+        await test.Bollette().CreaAsync(new Bolletta { CategoriaId = 2, Importo = 20m, Scadenza = DbDiTest.Oggi });
+        var nuova = await test.Backup().CopiaAutomaticaAsync();
+
+        Assert.NotNull(nuova);
+        Assert.Equal(nuova, Assert.Single(Directory.GetFiles(cloud)));
+        Assert.NotEqual(prima, nuova);
+        Assert.Equal(2, PiattaformaP.Servizi.BackupService.ContaBolletteNelloZip(nuova));
+    }
+
+    [Fact]
+    public async Task CopiaAMano_SostituisceQuellaDiOggiAncheSenzaModifiche()
+    {
+        var cloud = await CloudConUnaBollettaAsync();
+        var prima = Assert.Single(Directory.GetFiles(cloud));
+
+        test.Tempo.Advance(TimeSpan.FromMinutes(5));
+        var nuova = await test.Backup().CopiaAutomaticaAsync(forza: true);
+
+        Assert.NotNull(nuova);
+        Assert.NotEqual(prima, nuova);
+        Assert.Equal(nuova, Assert.Single(Directory.GetFiles(cloud)));
+        Assert.Equal(DbDiTest.Oggi.ToDateTime(new TimeOnly(10, 5)), test.Backup().Stato().UltimaCloud);
+    }
+
+    [Fact]
+    public async Task CopiaAMano_DueVolteNelloStessoSecondo()
+    {
+        var cloud = await CloudConUnaBollettaAsync();
+
+        await test.Backup().CopiaAutomaticaAsync(forza: true);
+
+        Assert.Single(Directory.GetFiles(cloud));
+    }
 }

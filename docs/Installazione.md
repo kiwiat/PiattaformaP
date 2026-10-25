@@ -97,8 +97,13 @@ da *Impostazioni → Backup sul computer → Ripristina* si torna a un giorno pr
 4. Controlla dal telefono o da drive.google.com che in *Il mio Drive* sia comparsa
    la cartella **Backup bollette** con dentro uno zip.
 
-Da quel momento, ogni giorno in cui papà apre l'app, viene creato uno zip con
-**database e allegati** (tiene gli ultimi 15). Google Drive lo carica da solo.
+Da quel momento su Drive c'è **uno zip al giorno con database e allegati**, sempre aggiornato.
+Tiene gli ultimi 15 giorni e Google Drive li carica da soli. Lo zip di oggi viene rifatto:
+- un minuto dopo l'apertura, e poi ogni 6 ore, **se le bollette sono cambiate**;
+- **alla chiusura della finestra**, se papà ha inserito o modificato qualcosa;
+- quando premi **Salva e copia adesso** in Impostazioni, anche se non è cambiato niente.
+
+Se non è cambiato niente, non riscrive: Drive non ricarica file uguali.
 Lo spazio è poco: pochi MB per zip, anche con molte foto. I 15 GB gratuiti bastano per anni.
 
 > **Alternative:** se un giorno papà avrà OneDrive, compare il pulsante **Usa OneDrive**.

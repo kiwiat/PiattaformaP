@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO.Compression;
+using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using PiattaformaP.Dati;
@@ -167,8 +168,8 @@ public class BackupService(
     /// nella cartella "Backup bollette" dell'unità.
     /// </summary>
     /// <returns>Il percorso dello zip creato.</returns>
-    public Task<string> CopiaSuUnitaAsync(string radice) =>
-        CopiaCompletaAsync(Path.Combine(radice, CartellaSuUnita), cloud: false);
+    public async Task<string> CopiaSuUnitaAsync(string radice) =>
+        (await CopiaCompletaAsync(Path.Combine(radice, CartellaSuUnita), cloud: false, saltaSeUguale: false))!;
 
     /// <summary>
     /// Nome della cartella delle copie complete (sulla chiavetta e nel cloud).
@@ -176,18 +177,21 @@ public class BackupService(
     public const string CartellaSuUnita = "Backup bollette";
 
     /// <summary>
-    /// Copia completa giornaliera nella cartella automatica (es. Google Drive).
-    /// Una al giorno; tiene le ultime <see cref="CopieAutomaticheDaTenere"/>.
+    /// Copia completa nella cartella automatica (es. Google Drive): una al giorno, sempre aggiornata.
+    /// Se le bollette sono cambiate rispetto all'ultima copia, quella di oggi viene sostituita;
+    /// se non è cambiato niente non riscrive (Drive non deve ricaricare file uguali).
+    /// Tiene le copie degli ultimi <see cref="CopieAutomaticheDaTenere"/> giorni.
     /// </summary>
     /// <remarks>
-    /// Tre protezioni per il caso "PC nuovo": con il database vuoto non scrive niente
-    /// (non avrebbe senso e riempirebbe la cartella di copie vuote), e la pulizia
-    /// non cancella mai una copia che contiene più bollette di quante ce ne sono adesso.
+    /// Protezioni per il caso "PC nuovo": con il database vuoto non scrive niente
+    /// (riempirebbe la cartella di copie vuote), e non cancella mai una copia
+    /// che contiene più bollette di quante ce ne sono adesso.
     /// Se la cartella non è scelta, usa da sola Google Drive o OneDrive se li trova,
     /// salvo che l'utente l'abbia spenta.
     /// </remarks>
+    /// <param name="forza">Copia anche se non è cambiato niente (pulsante "Salva e copia adesso").</param>
     /// <returns>Lo zip creato, o <see langword="null"/> se non serviva o non è configurata.</returns>
-    public async Task<string?> CopiaAutomaticaAsync()
+    public async Task<string?> CopiaAutomaticaAsync(bool forza = false)
     {
         var cartella = CartellaAutomatica();
 
@@ -200,16 +204,23 @@ public class BackupService(
             return null;
 
         var oggi = timeProvider.GetLocalNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var copieDiOggi = Directory.Exists(cartella)
+            ? new DirectoryInfo(cartella).GetFiles($"{PrefissoCompleto}{oggi}_*.zip")
+            : [];
 
-        if (Directory.Exists(cartella)
-            && Directory.EnumerateFiles(cartella, $"{PrefissoCompleto}{oggi}_*.zip").Any())
+        var zip = await CopiaCompletaAsync(cartella, cloud: true, saltaSeUguale: !forza && copieDiOggi.Length > 0);
+
+        if (zip is null)
             return null;
 
-        var zip = await CopiaCompletaAsync(cartella, cloud: true);
+        // Quella appena fatta sostituisce le altre di oggi; poi si tolgono i giorni più vecchi.
+        var daTogliere = copieDiOggi
+            .Where(f => f.FullName != zip)
+            .Concat(new DirectoryInfo(cartella).GetFiles(PrefissoCompleto + "*.zip")
+                .OrderByDescending(f => f.Name)
+                .Skip(CopieAutomaticheDaTenere));
 
-        foreach (var vecchio in new DirectoryInfo(cartella).GetFiles(PrefissoCompleto + "*.zip")
-                     .OrderByDescending(f => f.Name)
-                     .Skip(CopieAutomaticheDaTenere))
+        foreach (var vecchio in daTogliere.DistinctBy(f => f.FullName))
         {
             if (ContaBolletteNelloZip(vecchio.FullName) > bollette)
             {
@@ -349,7 +360,7 @@ public class BackupService(
     {
         try
         {
-            using var connessione = new SqliteConnection($"Data Source={database};Mode=ReadOnly;Pooling=False");
+            using var connessione = new SqliteConnection($"Data Source={database};Mode=ReadOnly;Pooling=False;Default Timeout=5");
             connessione.Open();
             using var comando = connessione.CreateCommand();
             comando.CommandText = "SELECT COUNT(*) FROM Bollette";
@@ -371,7 +382,11 @@ public class BackupService(
     /// Zip con il database (copiato in modo sicuro anche ad app aperta) e tutti gli allegati.
     /// Basta scompattarlo nella cartella "dati" per riavere tutto.
     /// </summary>
-    private async Task<string> CopiaCompletaAsync(string cartella, bool cloud)
+    /// <param name="saltaSeUguale">
+    /// Non fa la copia se il database è identico a quello dell'ultima copia nel cloud.
+    /// </param>
+    /// <returns>Lo zip creato, o <see langword="null"/> se è stato saltato.</returns>
+    private async Task<string?> CopiaCompletaAsync(string cartella, bool cloud, bool saltaSeUguale)
     {
         Directory.CreateDirectory(cartella);
 
@@ -383,6 +398,15 @@ public class BackupService(
         {
             Copia(cartelle.Database, temporaneo);
 
+            // Impronta della copia: se è uguale all'ultima finita nel cloud, non è cambiato niente.
+            var impronta = Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(temporaneo)));
+
+            if (saltaSeUguale && impronta == impostazioni.Leggi().ImprontaUltimaCopiaCloud)
+                return null;
+
+            // Due copie nello stesso secondo (doppio clic): la seconda sostituisce la prima.
+            File.Delete(zip);
+
             await Task.Run(() =>
             {
                 using var archivio = ZipFile.Open(zip, ZipArchiveMode.Create);
@@ -390,6 +414,20 @@ public class BackupService(
 
                 foreach (var file in Directory.EnumerateFiles(cartelle.Allegati))
                     archivio.CreateEntryFromFile(file, "allegati/" + Path.GetFileName(file), CompressionLevel.Fastest);
+            });
+
+            var adesso = timeProvider.GetLocalNow().DateTime;
+            impostazioni.Modifica(i =>
+            {
+                if (cloud)
+                {
+                    i.UltimaCopiaCloud = adesso;
+                    i.ImprontaUltimaCopiaCloud = impronta;
+                }
+                else
+                {
+                    i.UltimaCopiaChiavetta = adesso;
+                }
             });
         }
         catch
@@ -402,26 +440,39 @@ public class BackupService(
             File.Delete(temporaneo);
         }
 
-        var adesso = timeProvider.GetLocalNow().DateTime;
-        impostazioni.Modifica(i =>
-        {
-            if (cloud)
-                i.UltimaCopiaCloud = adesso;
-            else
-                i.UltimaCopiaChiavetta = adesso;
-        });
         logger.LogInformation("Copia completa salvata in {Zip}", zip);
 
         return zip;
     }
 
+    /// <summary>
+    /// Copia un database con la backup API di SQLite.
+    /// </summary>
+    /// <remarks>
+    /// In modalità WAL, se un'altra connessione si sta chiudendo proprio in quel momento,
+    /// SQLite risponde "database is locked" per un istante: si riprova qualche volta.
+    /// </remarks>
     internal static void Copia(string sorgente, string destinazione)
     {
-        using var da = new SqliteConnection($"Data Source={sorgente};Mode=ReadOnly;Pooling=False");
-        using var a = new SqliteConnection($"Data Source={destinazione};Pooling=False");
-        da.Open();
-        a.Open();
-        da.BackupDatabase(a);
+        const int tentativi = 5;
+
+        for (var tentativo = 1; ; tentativo++)
+        {
+            try
+            {
+                using var da = new SqliteConnection($"Data Source={sorgente};Mode=ReadOnly;Pooling=False");
+                using var a = new SqliteConnection($"Data Source={destinazione};Pooling=False");
+                da.Open();
+                a.Open();
+                da.BackupDatabase(a);
+                return;
+            }
+            catch (SqliteException ex) when (ex.SqliteErrorCode is 5 or 6 && tentativo < tentativi)
+            {
+                // 5 = SQLITE_BUSY, 6 = SQLITE_LOCKED
+                Thread.Sleep(200 * tentativo);
+            }
+        }
     }
 
     private string NuovoPercorso(string suffisso)

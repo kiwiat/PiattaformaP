@@ -172,11 +172,19 @@
     {
         <div class="vuoto-piccolo d-flex align-items-center justify-content-between flex-wrap gap-2">
             <span>Nessuna copia trovata. Controlla che Google Drive sia collegato o infila la chiavetta.</span>
-            <button class="btn btn-outline-primary" @onclick="CercaCopieAsync">🔄 Cerca di nuovo</button>
+            <button class="btn btn-outline-primary" @onclick="CercaCopieAsync" disabled="@cercoCopie">
+                @(cercoCopie ? "Cerco…" : "🔄 Cerca di nuovo")
+            </button>
         </div>
     }
     else
     {
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="testo-secondario">@copie.Count @(copie.Count == 1 ? "copia trovata" : "copie trovate")</span>
+            <button class="btn btn-outline-primary btn-sm" @onclick="CercaCopieAsync" disabled="@(occupato || cercoCopie)">
+                @(cercoCopie ? "Cerco…" : "🔄 Cerca di nuovo")
+            </button>
+        </div>
         <table class="tabella">
             <thead>
             <tr>
@@ -358,11 +366,10 @@
 
         try
         {
-            var zip = await Backup.CopiaAutomaticaAsync();
+            var zip = await Backup.CopiaAutomaticaAsync(forza: true);
             AggiornaStato();
             Esito(zip is not null ? $"✔ Salvato. Prima copia fatta: {zip}"
-                : await Backup.ContaBolletteAsync() == 0 ? "✔ Salvato. La prima copia partirà quando ci sarà almeno una bolletta."
-                : "✔ Salvato. La copia di oggi c'era già.", true);
+                : "✔ Salvato. La prima copia partirà quando ci sarà almeno una bolletta.", true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

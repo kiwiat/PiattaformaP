@@ -29,6 +29,11 @@ public class ImpostazioniApp
 
     public DateTime? UltimaCopiaCloud { get; set; }
 
+    /// <summary>
+    /// Impronta (SHA-256) del database nell'ultima copia nel cloud: se non cambia, non si ricopia.
+    /// </summary>
+    public string? ImprontaUltimaCopiaCloud { get; set; }
+
     public DateTime? UltimaCopiaChiavetta { get; set; }
 
     /// <summary>
