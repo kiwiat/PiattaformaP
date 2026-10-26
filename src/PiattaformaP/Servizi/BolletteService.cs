@@ -347,7 +347,7 @@ public class BolletteService(
         if (b.Importo >= 1_000_000)
             throw new ErroreValidazione("L'importo sembra troppo alto: controlla le cifre.");
 
-        if (b.Scadenza.Year < 2000 || b.Scadenza.Year > 2100)
+        if (b.Scadenza.Year < 1990 || b.Scadenza.Year > 2100)
             throw new ErroreValidazione("Controlla la data di scadenza.");
 
         if (b.DataPagamento > timeProvider.Oggi())

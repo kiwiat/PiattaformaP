@@ -58,6 +58,26 @@ public class BolletteServiceTests : IDisposable
         await Assert.ThrowsAsync<ErroreValidazione>(() => CreaAsync(999, 10m, DbDiTest.Oggi));
     }
 
+    [Theory]
+    [InlineData(1990, 1, 1)]
+    [InlineData(1999, 6, 15)]
+    [InlineData(2100, 12, 31)]
+    public async Task Crea_AccettaScadenzeDal1990Al2100(int anno, int mese, int giorno)
+    {
+        var bolletta = await CreaAsync(1, 43.90m, new DateOnly(anno, mese, giorno));
+
+        Assert.Equal(new DateOnly(anno, mese, giorno), (await test.Bollette().GetAsync(bolletta.Id))!.Scadenza);
+    }
+
+    [Theory]
+    [InlineData(26, 10, 1)]
+    [InlineData(1989, 12, 31)]
+    [InlineData(2101, 1, 1)]
+    public async Task Crea_RifiutaScadenzeFuoriLimite(int anno, int mese, int giorno)
+    {
+        await Assert.ThrowsAsync<ErroreValidazione>(() => CreaAsync(1, 10m, new DateOnly(anno, mese, giorno)));
+    }
+
     [Fact]
     public async Task GliImportiRestanoEsattiAlCentesimo()
     {
