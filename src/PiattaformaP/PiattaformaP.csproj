@@ -9,7 +9,7 @@
     <!-- L'exe si chiama Bollette.exe; il codice resta nel namespace PiattaformaP. -->
     <AssemblyName>Bollette</AssemblyName>
     <RootNamespace>PiattaformaP</RootNamespace>
-    <Version>1.3.3</Version>
+    <Version>1.3.4</Version>
     <Product>Bollette</Product>
 
     <!--
