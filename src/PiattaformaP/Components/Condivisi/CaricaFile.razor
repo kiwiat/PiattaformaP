@@ -3,7 +3,7 @@
 
 <label class="scegli">
     <InputFile OnChange="Scelti" multiple accept="@AllegatiService.TipiAccettati" />
-    <span>@(caricamento ? "Caricamento…" : "📎 Scegli il PDF o la foto…")</span>
+    <span>@(InCaricamento ? "Caricamento…" : "📎 Scegli il PDF o la foto…")</span>
 </label>
 
 @if (errore is not null)
@@ -26,43 +26,78 @@
 }
 
 @code {
+    /// <summary>
+    /// File che si possono scegliere in una volta sola.
+    /// </summary>
+    public const int MassimoFile = 20;
+
     [Parameter]
     public List<FileScelto> File { get; set; } = [];
 
     [Parameter]
     public EventCallback<List<FileScelto>> FileChanged { get; set; }
 
+    /// <summary>
+    /// <see langword="true"/> mentre i file scelti vengono letti: finché dura, chi salva deve aspettare,
+    /// altrimenti i file non ancora letti andrebbero persi.
+    /// </summary>
+    [Parameter]
+    public bool InCaricamento { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> InCaricamentoChanged { get; set; }
+
     private string? errore;
-    private bool caricamento;
 
     private async Task Scelti(InputFileChangeEventArgs e)
     {
         errore = null;
-        var nuovi = File.ToList();
 
-        caricamento = true;
-
-        foreach (var file in e.GetMultipleFiles(20))
+        if (e.FileCount > MassimoFile)
         {
-            if (file.Size > AllegatiService.DimensioneMassima)
-            {
-                errore = $"\"{file.Name}\" è troppo grande (massimo 25 MB).";
-                continue;
-            }
-
-            using var memoria = new MemoryStream();
-            await using (var flusso = file.OpenReadStream(AllegatiService.DimensioneMassima))
-            {
-                await flusso.CopyToAsync(memoria);
-            }
-
-            nuovi.Add(new FileScelto(file.Name, file.ContentType, memoria.ToArray()));
+            errore = $"Puoi scegliere al massimo {MassimoFile} file alla volta.";
+            return;
         }
 
-        caricamento = false;
+        var nuovi = File.ToList();
+        await ImpostaCaricamentoAsync(true);
+
+        try
+        {
+            foreach (var file in e.GetMultipleFiles(MassimoFile))
+            {
+                if (file.Size > AllegatiService.DimensioneMassima)
+                {
+                    errore = $"\"{file.Name}\" è troppo grande (massimo 25 MB).";
+                    continue;
+                }
+
+                using var memoria = new MemoryStream();
+                await using (var flusso = file.OpenReadStream(AllegatiService.DimensioneMassima))
+                {
+                    await flusso.CopyToAsync(memoria);
+                }
+
+                nuovi.Add(new FileScelto(file.Name, file.ContentType, memoria.ToArray()));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or JSException)
+        {
+            errore = "Non sono riuscito a leggere il file: prova a sceglierlo di nuovo.";
+        }
+        finally
+        {
+            await ImpostaCaricamentoAsync(false);
+        }
 
         File = nuovi;
         await FileChanged.InvokeAsync(nuovi);
+    }
+
+    private async Task ImpostaCaricamentoAsync(bool valore)
+    {
+        InCaricamento = valore;
+        await InCaricamentoChanged.InvokeAsync(valore);
     }
 
     private async Task TogliAsync(FileScelto file)

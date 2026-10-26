@@ -23,7 +23,27 @@ public record EsitoGenerazione(int Create, int PagateInAutomatico);
 /// </remarks>
 public class GeneratoreBollette(IDbContextFactory<AppDbContext> dbFactory, TimeProvider timeProvider)
 {
+    /// <summary>
+    /// Una generazione alla volta: il giro orario e il salvataggio di una bolletta fissa
+    /// possono partire insieme, e creerebbero la stessa scadenza due volte.
+    /// </summary>
+    private readonly SemaphoreSlim blocco = new(1, 1);
+
     public async Task<EsitoGenerazione> GeneraAsync(CancellationToken ct = default)
+    {
+        await blocco.WaitAsync(ct);
+
+        try
+        {
+            return await GeneraDaSoloAsync(ct);
+        }
+        finally
+        {
+            blocco.Release();
+        }
+    }
+
+    private async Task<EsitoGenerazione> GeneraDaSoloAsync(CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
@@ -70,9 +90,7 @@ public class GeneratoreBollette(IDbContextFactory<AppDbContext> dbFactory, TimeP
                 {
                     CategoriaId = fissa.CategoriaId,
                     Fornitore = fissa.Fornitore,
-                    Periodo = fissa.NumeroScadenze.HasValue
-                        ? $"Rata {occorrenza} di {fissa.NumeroScadenze}"
-                        : null,
+                    Periodo = PeriodoRata(occorrenza, fissa.NumeroScadenze),
                     Importo = fissa.ImportoStimato,
                     ImportoStimato = true,
                     Scadenza = data.Value,
@@ -91,6 +109,14 @@ public class GeneratoreBollette(IDbContextFactory<AppDbContext> dbFactory, TimeP
 
         return create;
     }
+
+    /// <summary>
+    /// Periodo scritto sulle bollette delle rate ("Rata 3 di 10"); <see langword="null"/> se non sono rate.
+    /// </summary>
+    public static string? PeriodoRata(int? occorrenza, int? numeroScadenze) =>
+        occorrenza.HasValue && numeroScadenze.HasValue
+            ? $"Rata {occorrenza} di {numeroScadenze}"
+            : null;
 
     /// <summary>
     /// Le bollette domiciliate le paga la banca: alla scadenza diventano pagate.

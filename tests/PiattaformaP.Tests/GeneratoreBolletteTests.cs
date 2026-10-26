@@ -186,4 +186,23 @@ public class GeneratoreBolletteTests : IDisposable
 
         Assert.False(Assert.Single(await BolletteAsync()).Pagata);
     }
+
+    [Fact]
+    public async Task DueGenerazioniInsiemeNonVannoInErrore()
+    {
+        // Il giro orario e il salvataggio di una bolletta fissa usano lo stesso generatore.
+        for (var i = 0; i < 20; i++)
+            await AggiungiFissaAsync(new BollettaFissa
+            {
+                ImportoStimato = 10m,
+                Frequenza = Frequenza.Mensile,
+                PrimaScadenza = DbDiTest.Oggi.AddDays(-25)
+            });
+
+        var generatore = test.Generatore();
+
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() => generatore.GeneraAsync())));
+
+        Assert.Equal(40, (await BolletteAsync()).Count);
+    }
 }

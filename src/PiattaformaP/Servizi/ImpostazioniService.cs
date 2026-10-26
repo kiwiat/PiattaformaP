@@ -97,7 +97,12 @@ public class ImpostazioniService(CartelleDati cartelle, ILogger<ImpostazioniServ
         {
             var impostazioni = Leggi();
             modifica(impostazioni);
-            File.WriteAllText(Percorso, JsonSerializer.Serialize(impostazioni, Opzioni));
+
+            // Prima un file a parte, poi lo scambio: se va via la corrente a metà,
+            // resta intero il file vecchio invece di uno scritto a metà.
+            var temporaneo = Percorso + ".tmp";
+            File.WriteAllText(temporaneo, JsonSerializer.Serialize(impostazioni, Opzioni));
+            File.Move(temporaneo, Percorso, overwrite: true);
         }
     }
 

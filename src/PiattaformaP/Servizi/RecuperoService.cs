@@ -175,8 +175,9 @@ public class RecuperoService(
         {
             await backup.CopiaAutomaticaAsync();
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ErroreValidazione or SqliteException)
         {
+            // Il recupero è riuscito: una copia nel cloud non andata non deve farlo sembrare fallito.
             logger.LogWarning(ex, "Prima copia automatica dopo il recupero non riuscita");
         }
     }

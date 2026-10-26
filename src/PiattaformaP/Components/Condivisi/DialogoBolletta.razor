@@ -4,7 +4,7 @@
 @inject CategorieService CategorieSrv
 @inject TimeProvider Tempo
 
-<Dialogo Titolo="@(Id is null ? "Nuova bolletta" : "Bolletta")" Largo="true" OnChiudi="() => OnChiuso.InvokeAsync(false)">
+<Dialogo Titolo="@(Id is null ? "Nuova bolletta" : "Bolletta")" Largo="true" OnChiudi="() => OnChiuso.InvokeAsync(salvata)">
     <ChildContent>
         @if (bolletta is null)
         {
@@ -115,7 +115,7 @@
                         </ul>
                     }
 
-                    <CaricaFile @bind-File="nuoviFile" />
+                    <CaricaFile @bind-File="nuoviFile" @bind-InCaricamento="fileInCaricamento" />
                 </div>
             </div>
         }
@@ -132,9 +132,9 @@
             {
                 <button class="btn btn-outline-danger me-auto" @onclick="() => confermaEliminazione = true" disabled="@salvataggio">🗑️ Elimina</button>
             }
-            <button class="btn btn-outline-secondary btn-lg" @onclick="() => OnChiuso.InvokeAsync(false)" disabled="@salvataggio">Annulla</button>
-            <button class="btn btn-primary btn-lg" @onclick="SalvaAsync" disabled="@salvataggio">
-                @(salvataggio ? "Salvo…" : "💾 Salva")
+            <button class="btn btn-outline-secondary btn-lg" @onclick="() => OnChiuso.InvokeAsync(salvata)" disabled="@salvataggio">Annulla</button>
+            <button class="btn btn-primary btn-lg" @onclick="SalvaAsync" disabled="@(salvataggio || fileInCaricamento)">
+                @(salvataggio ? "Salvo…" : fileInCaricamento ? "Attendi il file…" : "💾 Salva")
             </button>
         }
     </Piede>
@@ -162,7 +162,14 @@
     private DateOnly dataPagamento;
     private string? errore;
     private bool salvataggio;
+    private bool fileInCaricamento;
     private bool confermaEliminazione;
+
+    /// <summary>
+    /// <see langword="true"/> se la bolletta è stata salvata anche se poi un allegato non è andato:
+    /// chiudendo, la pagina sotto si deve aggiornare.
+    /// </summary>
+    private bool salvata;
 
     private string Titolo => bolletta is null
         ? ""
@@ -210,6 +217,10 @@
     {
         errore = null;
 
+        // I file scelti non sono ancora stati letti: salvando adesso andrebbero persi.
+        if (fileInCaricamento)
+            return;
+
         if (bolletta!.CategoriaId == 0)
         {
             errore = "Scegli che bolletta è (luce, gas…).";
@@ -228,19 +239,31 @@
             if (!pagata && (eraPagata || bolletta.Metodo != MetodoPagamento.Domiciliazione))
                 bolletta.Metodo = null;
 
-            if (Id is null)
+            // Una bolletta nuova già salvata (poi un allegato non è andato) si modifica:
+            // premendo di nuovo Salva non deve nascerne una seconda.
+            if (bolletta.Id == 0)
                 bolletta = await Bollette.CreaAsync(bolletta);
             else
                 await Bollette.ModificaAsync(bolletta);
 
-            foreach (var file in nuoviFile)
-                await Allegati.SalvaAsync(bolletta.Id, file);
+            salvata = true;
+
+            // Ogni file salvato esce dall'elenco, così riprovando non si allega due volte.
+            foreach (var file in nuoviFile.ToList())
+            {
+                allegati.Add(await Allegati.SalvaAsync(bolletta.Id, file));
+                nuoviFile = nuoviFile.Where(f => f != file).ToList();
+            }
 
             await OnChiuso.InvokeAsync(true);
         }
         catch (ErroreValidazione ex)
         {
             errore = ex.Message;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            errore = $"La bolletta è salvata, ma un file allegato no ({ex.Message}). Premi di nuovo Salva per riprovare.";
         }
         finally
         {

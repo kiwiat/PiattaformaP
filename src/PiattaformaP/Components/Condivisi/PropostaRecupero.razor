@@ -94,7 +94,8 @@ else if (stato == Stato.NonTrovata)
             stato = Stato.Chiusa;
             await OnRecuperato.InvokeAsync();
         }
-        catch (Exception ex) when (ex is ErroreValidazione or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is ErroreValidazione or IOException or UnauthorizedAccessException
+                                       or Microsoft.Data.Sqlite.SqliteException or InvalidDataException)
         {
             errore = ex is ErroreValidazione ? ex.Message : $"Recupero non riuscito: {ex.Message}";
         }

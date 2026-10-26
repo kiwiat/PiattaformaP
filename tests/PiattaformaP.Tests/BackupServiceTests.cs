@@ -74,6 +74,20 @@ public class BackupServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Ripristina_UnaCopiaRovinataNonSostituisceLeBollette()
+    {
+        await CreaAsync(10m);
+        var rovinato = Path.Combine(test.Cartelle.Backup, "bollette_2026-10-24_090000_avvio.db");
+        await File.WriteAllBytesAsync(rovinato, new byte[8192]);
+
+        var errore = await Assert.ThrowsAsync<PiattaformaP.Servizi.ErroreValidazione>(() =>
+            test.Backup().RipristinaAsync(Path.GetFileName(rovinato)));
+
+        Assert.Contains("rovinata", errore.Message);
+        Assert.Equal(10m, Assert.Single(await test.Bollette().DaPagareAsync()).Importo);
+    }
+
+    [Fact]
     public async Task Ripristina_NonEsceDallaCartellaDeiBackup()
     {
         await Assert.ThrowsAsync<PiattaformaP.Servizi.ErroreValidazione>(() =>

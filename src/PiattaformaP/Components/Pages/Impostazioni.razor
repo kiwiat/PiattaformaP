@@ -7,6 +7,7 @@
 @inject ImpostazioniService ImpostazioniSrv
 @inject RecuperoService Recupero
 @inject TimeProvider Tempo
+@inject ILogger<Impostazioni> Logger
 
 <PageTitle>Impostazioni</PageTitle>
 
@@ -351,9 +352,9 @@
             AggiornaStato();
             Esito($"✔ Bollette recuperate dalla copia del {copia.Data:dddd d MMMM yyyy} ({copia.Bollette} bollette).", true);
         }
-        catch (Exception ex) when (ex is ErroreValidazione or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (Previsto(ex))
         {
-            Esito(ex is ErroreValidazione ? ex.Message : $"Recupero non riuscito: {ex.Message}", false);
+            Errore(ex, "Recupero non riuscito");
         }
         finally
         {
@@ -387,9 +388,9 @@
             Esito(zip is not null ? $"✔ Salvato. Prima copia fatta: {zip}"
                 : "✔ Salvato. La prima copia partirà quando ci sarà almeno una bolletta.", true);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (Previsto(ex))
         {
-            Esito($"Non riesco a scrivere in quella cartella: {ex.Message}", false);
+            Errore(ex, "Non riesco a scrivere in quella cartella");
         }
         finally
         {
@@ -405,6 +406,32 @@
         messaggioOk = ok;
     }
 
+    /// <summary>
+    /// Errori che possono capitare davvero (disco pieno, chiavetta tolta, file rovinato):
+    /// diventano un messaggio nella pagina invece di bloccarla.
+    /// </summary>
+    private static bool Previsto(Exception ex) =>
+        ex is ErroreValidazione or IOException or UnauthorizedAccessException
+            or Microsoft.Data.Sqlite.SqliteException or InvalidDataException;
+
+    private void Errore(Exception ex, string cosa)
+    {
+        if (ex is ErroreValidazione)
+        {
+            Esito(ex.Message, false);
+            return;
+        }
+
+        Logger.LogError(ex, "{Cosa}", cosa);
+
+        // Il messaggio di SQLite ("file is not a database") a papà non dice niente.
+        var dettaglio = ex is Microsoft.Data.Sqlite.SqliteException
+            ? "il file delle bollette sembra rovinato, chiudi e riapri l'app"
+            : ex.Message;
+
+        Esito($"{cosa}: {dettaglio}", false);
+    }
+
     private async Task CopiaSuUnitaAsync(Unita u)
     {
         inCorso = Azione.Chiavetta;
@@ -416,9 +443,9 @@
             AggiornaStato();
             Esito($"✔ Copia fatta! Il file è sulla chiavetta: {zip}", true);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (Previsto(ex))
         {
-            Esito($"Non sono riuscito a copiare sulla chiavetta: {ex.Message}", false);
+            Errore(ex, "Non sono riuscito a copiare sulla chiavetta");
         }
         finally
         {
@@ -428,10 +455,17 @@
 
     private void FaiBackup()
     {
-        Backup.Esegui();
-        backup = Backup.Elenco();
-        AggiornaStato();
-        Esito("✔ Backup fatto.", true);
+        try
+        {
+            Backup.Esegui();
+            backup = Backup.Elenco();
+            AggiornaStato();
+            Esito("✔ Backup fatto.", true);
+        }
+        catch (Exception ex) when (Previsto(ex))
+        {
+            Errore(ex, "Backup non riuscito");
+        }
     }
 
     private async Task RipristinaAsync(InfoBackup b)
@@ -445,9 +479,9 @@
             categorie = await CategorieSrv.ElencoAsync();
             Esito($"✔ Bollette riportate a com'erano {b.Data:dddd d MMMM 'alle' HH:mm}.", true);
         }
-        catch (ErroreValidazione ex)
+        catch (Exception ex) when (Previsto(ex))
         {
-            Esito(ex.Message, false);
+            Errore(ex, "Ripristino non riuscito");
         }
         finally
         {

@@ -94,21 +94,35 @@ public class BolletteFisseService(
             var fissa = await db.BolletteFisse.FindAsync(dati.Id)
                         ?? throw new ErroreValidazione("La bolletta fissa non esiste più.");
 
+            var rateDiPrima = fissa.NumeroScadenze;
             CopiaModificabili(dati, fissa);
 
             // Allungata una bolletta conclusa (es. da 10 a 12 rate): torna attiva.
             fissa.Attiva = true;
 
-            var daAggiornare = await db.Bollette
-                .Where(b => b.BollettaFissaId == fissa.Id && b.DataPagamento == null && b.ImportoStimato)
+            var create = await db.Bollette
+                .Where(b => b.BollettaFissaId == fissa.Id)
                 .ToListAsync();
 
-            foreach (var bolletta in daAggiornare)
+            foreach (var bolletta in create)
             {
+                // "Rata 1 di 3" diventa "Rata 1 di 5"; un periodo scritto a mano resta com'è.
+                if (bolletta.Periodo == GeneratoreBollette.PeriodoRata(bolletta.Occorrenza, rateDiPrima))
+                    bolletta.Periodo = GeneratoreBollette.PeriodoRata(bolletta.Occorrenza, fissa.NumeroScadenze);
+
+                if (bolletta.Pagata)
+                    continue;
+
+                // Chi paga segue la bolletta fissa anche sulle bollette già controllate:
+                // tolto l'addebito in banca, nessuna deve più risultare pagata da sola.
+                bolletta.Metodo = fissa.Domiciliata ? MetodoPagamento.Domiciliazione : null;
+
+                if (!bolletta.ImportoStimato)
+                    continue;
+
                 bolletta.CategoriaId = fissa.CategoriaId;
                 bolletta.Fornitore = fissa.Fornitore;
                 bolletta.Importo = fissa.ImportoStimato;
-                bolletta.Metodo = fissa.Domiciliata ? MetodoPagamento.Domiciliazione : null;
             }
 
             await db.SaveChangesAsync();

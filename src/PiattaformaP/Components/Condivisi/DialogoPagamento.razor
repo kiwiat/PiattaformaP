@@ -3,7 +3,7 @@
 @inject AllegatiService Allegati
 @inject TimeProvider Tempo
 
-<Dialogo Titolo="Ho pagato" OnChiudi="() => OnChiuso.InvokeAsync(false)">
+<Dialogo Titolo="Ho pagato" OnChiudi="() => OnChiuso.InvokeAsync(salvata)">
     <ChildContent>
         <div class="intestazione mb-3">
             <span class="icona">@Bolletta.Categoria?.Icona</span>
@@ -46,16 +46,16 @@
 
             <div class="col-12">
                 <label class="form-label">Ricevuta <span class="testo-secondario fw-normal">(facoltativa)</span></label>
-                <CaricaFile @bind-File="ricevute" />
+                <CaricaFile @bind-File="ricevute" @bind-InCaricamento="fileInCaricamento" />
             </div>
         </div>
     </ChildContent>
     <Piede>
-        <button class="btn btn-outline-secondary btn-lg" @onclick="() => OnChiuso.InvokeAsync(false)" disabled="@salvataggio">
+        <button class="btn btn-outline-secondary btn-lg" @onclick="() => OnChiuso.InvokeAsync(salvata)" disabled="@salvataggio">
             Annulla
         </button>
-        <button class="btn btn-pagato btn-lg" @onclick="ConfermaAsync" disabled="@salvataggio">
-            @(salvataggio ? "Salvo…" : "✔ Conferma pagamento")
+        <button class="btn btn-pagato btn-lg" @onclick="ConfermaAsync" disabled="@(salvataggio || fileInCaricamento)">
+            @(salvataggio ? "Salvo…" : fileInCaricamento ? "Attendi il file…" : "✔ Conferma pagamento")
         </button>
     </Piede>
 </Dialogo>
@@ -77,6 +77,12 @@
     private List<FileScelto> ricevute = [];
     private string? errore;
     private bool salvataggio;
+    private bool fileInCaricamento;
+
+    /// <summary>
+    /// <see langword="true"/> se il pagamento è stato salvato anche se poi una ricevuta non è andata.
+    /// </summary>
+    private bool salvata;
 
     protected override void OnInitialized()
     {
@@ -90,6 +96,10 @@
     {
         errore = null;
 
+        // La ricevuta scelta non è ancora stata letta: salvando adesso andrebbe persa.
+        if (fileInCaricamento)
+            return;
+
         if (metodo is null)
         {
             errore = "Scegli come hai pagato.";
@@ -101,15 +111,24 @@
         try
         {
             await Bollette.PagaAsync(Bolletta.Id, importo, data, metodo.Value);
+            salvata = true;
 
-            foreach (var file in ricevute)
+            // Ogni ricevuta salvata esce dall'elenco, così riprovando non si allega due volte.
+            foreach (var file in ricevute.ToList())
+            {
                 await Allegati.SalvaAsync(Bolletta.Id, file);
+                ricevute = ricevute.Where(f => f != file).ToList();
+            }
 
             await OnChiuso.InvokeAsync(true);
         }
         catch (ErroreValidazione ex)
         {
             errore = ex.Message;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            errore = $"Il pagamento è salvato, ma la ricevuta no ({ex.Message}). Premi di nuovo Conferma per riprovare.";
         }
         finally
         {

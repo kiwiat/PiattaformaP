@@ -148,6 +148,10 @@ public class BackupService(
     {
         var percorso = PercorsoBackup(nome);
 
+        // Un backup rovinato non deve prendere il posto delle bollette buone.
+        if (!DatabaseIntegro(percorso))
+            throw new ErroreValidazione("Questa copia è rovinata e non si può usare: scegline un'altra.");
+
         Esegui("prima-del-ripristino");
 
         SqliteConnection.ClearAllPools();
