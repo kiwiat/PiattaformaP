@@ -50,6 +50,11 @@ if (!primaIstanza)
 if (!builder.Environment.IsDevelopment())
     builder.WebHost.UseUrls(url);
 
+// Lanciata da bin/ fuori da Development (profilo "come-su-windows", Rider senza profilo) i CSS
+// arriverebbero vuoti: senza questo i file di wwwroot si trovano solo nell'output pubblicato.
+// Nell'exe pubblicato il manifest di sviluppo non c'è e la chiamata non fa nulla.
+builder.WebHost.UseStaticWebAssets();
+
 builder.Services.AddSingleton(cartelle);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite(cartelle.ConnectionString));
