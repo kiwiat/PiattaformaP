@@ -1,12 +1,21 @@
 # PiattaformaP — Le bollette di papà
 
+[![CI](https://github.com/kiwiat/PiattaformaP/actions/workflows/ci.yml/badge.svg)](https://github.com/kiwiat/PiattaformaP/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/kiwiat/PiattaformaP)](https://github.com/kiwiat/PiattaformaP/releases/latest)
+
+**🇬🇧 [English summary below](#english)**
+
 App per tenere traccia di bollette e bollettini: cosa c'è da pagare, cosa è scaduto, quanto si è speso.
 Gira su un solo PC Windows, senza login e senza installare niente: è un solo `Bollette.exe`.
 
-Ispirata a Fatture, Movimenti e Ricorrenze di LifeCore, ma ridotta all'essenziale e pensata
+L'ho fatta per mio padre, che la usa davvero. È ispirata a Fatture, Movimenti e Ricorrenze di
+[LifeCore](https://github.com/kiwiat/GestioneSpese), ma ridotta all'essenziale e pensata
 per chi non è pratico di computer: caratteri grandi, pochi pulsanti, colori che dicono lo stato.
+La parte difficile non è l'interfaccia: è fare in modo che i dati non si perdano mai, su un PC che
+nessuno manutiene.
 
 - **Guida per installarla sul PC di papà:** [docs/Installazione.md](docs/Installazione.md) (anche in [PDF](docs/Installazione.pdf))
+- **Scaricare l'ultima versione:** [Releases](https://github.com/kiwiat/PiattaformaP/releases/latest)
 
 ## Cosa fa
 
@@ -66,7 +75,7 @@ scripts/pubblica.sh linux-x64
 Poi lo si avvia da una cartella vuota, come sarà sul PC di papà (funziona da qualsiasi cartella):
 
 ```bash
-mkdir -p /tmp/prova-bollette && cp ~/RiderProjects/PiattaformaP/publish/Bollette-linux-x64/Bollette /tmp/prova-bollette/ && cd /tmp/prova-bollette && ASPNETCORE_ENVIRONMENT=Production ./Bollette
+mkdir -p /tmp/prova-bollette && cp publish/Bollette-linux-x64/Bollette /tmp/prova-bollette/ && cd /tmp/prova-bollette && ASPNETCORE_ENVIRONMENT=Production ./Bollette
 ```
 
 Per chiuderla: Ctrl+C nel terminale, oppure si chiude la scheda e l'app si spegne da sola dopo circa 10 secondi.
@@ -115,3 +124,45 @@ dotnet ef migrations add NomeMigration -p src/PiattaformaP -o Dati/Migrations
 ```
 
 Le migration si applicano da sole all'avvio, dopo il backup giornaliero.
+
+## Come è stata sviluppata
+
+Il progetto è sviluppato con l'aiuto di **Claude Code**, l'assistente di programmazione di Anthropic.
+Requisiti, architettura, scelte tecniche e revisione sono miei; l'assistente scrive e modifica il codice
+sotto la mia guida. La rete di sicurezza sono i test su un database SQLite vero, compresi gli scenari
+di emergenza (blackout durante una scrittura, database danneggiato, cloud scollegato), e la CI che
+li esegue a ogni push prima di pubblicare una release.
+
+---
+
+<a id="english"></a>
+
+## English
+
+**PiattaformaP** ("Dad's bills") is a bill tracker I built for my father, who uses it every day.
+It runs on a single Windows PC as **one self-contained `Bollette.exe`**: no installer, no login,
+no admin rights. The UI and docs are in Italian.
+
+**Stack:** .NET 10 · Blazor Server · EF Core + SQLite · xUnit · GitHub Actions.
+
+**Highlights**
+
+- **Designed for a non-technical user:** large text, few buttons, colour-coded status (overdue, due, paid).
+- **Desktop app out of a web stack:** opens Edge in `--app` mode, single instance via mutex,
+  shuts itself down ~10 s after the last window closes (counting connections, not Blazor circuits).
+- **Single-file publishing that actually works:** custom MSBuild targets bundle `wwwroot`, `appsettings.json`
+  and the static-asset manifest into the exe; compression disabled because `.br` variants were bundled empty.
+- **Data that survives an unattended PC:** daily backup before migrations, integrity check at startup and
+  before every copy with automatic restore, cloud backup to Google Drive / OneDrive or a USB stick,
+  warnings when the cloud copy stalls or the system clock is wrong, 30-day trash, one-click recovery on a new PC.
+- **Money stored in cents**, recurring bills generated 30 days before they are due.
+- **100 tests** on a real SQLite database, including emergency scenarios such as a power cut mid-write.
+- **Releases from tags:** pushing `v*` runs the tests, builds the Windows exe and publishes a GitHub release
+  with the exe, the USB-stick zip and the PDF install guide.
+
+**How it is built:** developed with **Claude Code** (Anthropic's AI coding assistant). I own the requirements,
+architecture, technical decisions and review; the assistant writes code under my direction, kept honest by
+tests and CI.
+
+**Run it:** `dotnet run --project src/PiattaformaP --launch-profile http`, then open <http://localhost:5017>
+(development mode seeds two years of fake bills).
