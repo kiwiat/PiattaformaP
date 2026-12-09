@@ -166,3 +166,7 @@ tests and CI.
 
 **Run it:** `dotnet run --project src/PiattaformaP --launch-profile http`, then open <http://localhost:5017>
 (development mode seeds two years of fake bills).
+
+## License
+
+[MIT](LICENSE)
