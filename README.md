@@ -9,7 +9,7 @@ App per tenere traccia di bollette e bollettini: cosa c'è da pagare, cosa è sc
 Gira su un solo PC Windows, senza login e senza installare niente: è un solo `Bollette.exe`.
 
 L'ho fatta per mio padre, che la usa davvero. È ispirata a Fatture, Movimenti e Ricorrenze di
-[LifeCore](https://github.com/kiwiat/GestioneSpese), ma ridotta all'essenziale e pensata
+[LifeCore](https://github.com/kiwiat/LifeCore-showcase), ma ridotta all'essenziale e pensata
 per chi non è pratico di computer: caratteri grandi, pochi pulsanti, colori che dicono lo stato.
 La parte difficile non è l'interfaccia: è fare in modo che i dati non si perdano mai, su un PC che
 nessuno manutiene.
